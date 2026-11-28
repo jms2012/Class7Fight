@@ -1,0 +1,652 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #4169E1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            color: #333;
+            padding: 20px;
+        }
+        h1 { margin-bottom: 15px; color: #e74c3c; }
+        .main-layout {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            justify-content: center;
+        }
+        .left-panel {
+            width: 340px;
+            flex-shrink: 0;
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+        .right-panel {
+            width: 340px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        .game-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+        .game-controls .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        .game-controls .btn {
+            display: inline-block;
+        }
+        .right-panel {
+            width: 200px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .roster-panel {
+            background: rgba(255,255,255,0.8);
+            padding: 10px;
+            border-radius: 10px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .roster-panel h3 { text-align: center; color: #e74c3c; }
+        .asym-controls {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            padding: 6px 8px;
+            background: #eef3fb;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #333;
+        }
+        .asym-controls.show { display: flex; }
+        .asym-controls label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .asym-controls select {
+            padding: 2px 6px;
+            border-radius: 5px;
+            border: 1px solid #b8c7e0;
+        }
+        .asym-controls input[type="number"] {
+            width: 56px;
+            padding: 2px 6px;
+            border-radius: 5px;
+            border: 1px solid #b8c7e0;
+        }
+        .asym-balance { justify-content: flex-start !important; }
+        .random-team-row { display: flex; justify-content: center; margin: 8px 0 2px; }
+        .random-team-row .btn { flex: 1; }
+        .slot-area { display: flex; flex-direction: column; gap: 6px; }
+        .team-slots { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+        .team-slots-label { font-size: 12px; font-weight: bold; min-width: 34px; }
+        .slot-btn {
+            flex: 1 1 auto;
+            min-width: 105px;
+            padding: 5px 6px;
+            font-size: 11px;
+            border-radius: 6px;
+            border: 2px solid #ddd;
+            background: #f5f5f5;
+            cursor: pointer;
+            text-align: left;
+            color: #333;
+            transition: all 0.2s;
+        }
+        .slot-btn.active { background: #fff; font-weight: bold; }
+        .slot-btn.empty { color: #999; font-style: italic; }
+        .slot-clear { margin-left: 4px; color: #c0392b; font-weight: bold; }
+        .roster-hint { min-height: 14px; font-size: 11px; color: #c0392b; text-align: center; }
+        .role-codex {
+            display: none;
+            flex-direction: column;
+            background: #f7f9fc;
+            border: 1px solid #dce6f5;
+            border-radius: 8px;
+            overflow: hidden;
+            font-size: 11px;
+            color: #3f4b5f;
+        }
+        .role-codex.show { display: flex; }
+        .role-codex-head {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            background: #eef3fb;
+            cursor: pointer;
+            user-select: none;
+        }
+        .role-codex-head:hover { background: #e4ecf9; }
+        .role-codex-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #5b7fe8, #4169E1);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+        }
+        .role-codex-name { font-size: 12px; font-weight: 800; color: #23324d; }
+        .role-codex-role {
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: #eaf3fb;
+            color: #2471a3;
+            font-size: 10px;
+            font-weight: 700;
+        }
+        .role-codex-toggle { margin-left: auto; color: #7b8aa1; font-size: 10px; }
+        .role-codex-body {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            padding: 8px;
+            border-top: 1px dashed #dfe6f3;
+            max-height: 260px;
+            overflow-y: auto;
+        }
+        .role-codex-summary {
+            padding: 6px 8px;
+            border-left: 3px solid #dfe6f3;
+            background: #fff;
+            border-radius: 0 6px 6px 0;
+            line-height: 1.6;
+        }
+        .role-codex-stats, .role-codex-keynums { display: flex; flex-wrap: wrap; gap: 4px; }
+        .role-codex-chip {
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: #eef3fb;
+            border: 1px solid #dce6f5;
+            font-size: 10px;
+            color: #5b6b82;
+            white-space: nowrap;
+        }
+        .role-codex-chip b { color: #23324d; }
+        .role-codex-block-title { font-weight: 800; color: #34495e; margin-bottom: 2px; }
+        .role-codex-block-text { line-height: 1.65; color: #4b5563; }
+        .role-codex-keynums .role-codex-chip {
+            background: #fdf2e9;
+            border-color: #f5d7b8;
+            color: #b9770e;
+        }
+        .role-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 4px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+        .role-card {
+            padding: 5px 6px;
+            font-size: 12px;
+            text-align: center;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            background: #f5f5f5;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .role-card:hover { background: #e8e8e8; }
+        .role-card.disabled { opacity: 0.35; pointer-events: none; }
+        .role-filter {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-bottom: 5px;
+        }
+        .role-filter-chip {
+            padding: 3px 8px;
+            font-size: 11px;
+            border-radius: 999px;
+            border: 1px solid #d8dee9;
+            background: #f5f7fa;
+            color: #5b6b82;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .role-filter-chip:hover { background: #e8edf6; }
+        .role-filter-chip.active {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            border-color: #c0392b;
+            color: #fff;
+            font-weight: bold;
+        }
+        .btn-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(255,255,255,0.8);
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+        .speed-control label { font-weight: bold; }
+        .speed-control input[type="range"] { width: 100px; }
+        .speed-control span { min-width: 35px; text-align: center; }
+        .seed-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            background: rgba(255,255,255,0.8);
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+        .seed-control label { font-weight: bold; }
+        .seed-control input[type="text"] {
+            width: 140px;
+            padding: 4px 8px;
+            border: 1px solid #b8c7e0;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+        .seed-control input[type="text"]:focus { outline: none; border-color: #4169E1; }
+        .seed-control .btn { margin-top: 0; padding: 5px 14px; font-size: 12px; }
+        .game-container {
+            background: rgba(255,255,255,0.6);
+            padding: 10px;
+            border-radius: 10px;
+        }
+        canvas {
+            border: 3px solid #4a6fa5;
+            border-radius: 5px;
+            background: #fff;
+        }
+        .stats {
+            display: flex;
+            gap: 20px;
+            font-size: 14px;
+            justify-content: center;
+            background: rgba(255,255,255,0.8);
+            padding: 8px;
+            border-radius: 8px;
+        }
+        .stat-item { display: flex; align-items: center; gap: 10px; }
+        .stat-value.red-team { color: #e74c3c; }
+        .stat-value.blue-team { color: #3498db; }
+        
+        .ranking-hint {
+            font-size: 11px;
+            color: #666;
+            text-align: center;
+            line-height: 1.5;
+            min-height: 28px;
+            margin-bottom: 6px;
+        }
+        .leaderboard-panel {
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            width: 100%;
+        }
+        .leaderboard-title {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            color: #333;
+            text-align: center;
+        }
+        .leaderboard-header {
+            display: flex;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            font-size: 10px;
+            color: #666;
+            font-weight: bold;
+        }
+        .lb-col-name { flex: 2; text-align: left; padding-left: 3px; }
+        .lb-col { flex: 1; text-align: center; }
+        .leaderboard-body {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .leaderboard-row {
+            display: flex;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 12px;
+            color: #fff;
+        }
+        .leaderboard-row:nth-child(odd) { background: rgba(255, 255, 255, 0.05); }
+        .leaderboard-row:first-child .lb-col-name { color: #f1c40f; font-weight: bold; }
+        
+        .btn {
+            margin-top: 15px;
+            padding: 10px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: #fff;
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .game-over-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .game-over-content {
+            background: linear-gradient(135deg, #fff, #f0f0f0);
+            padding: 30px 50px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .game-over-title {
+            font-size: 32px;
+            margin-bottom: 15px;
+            color: #e74c3c;
+        }
+        .game-over-info {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: #666;
+        }
+        .board-tabs {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 0 auto 10px;
+        }
+        .board-tab {
+            padding: 5px 12px;
+            border: 1px solid #c9d4e5;
+            border-radius: 16px;
+            background: #fff;
+            color: #55637a;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background .15s, color .15s, border-color .15s;
+        }
+        .board-tab:hover { background: #eef3fb; }
+        .board-tab.active {
+            background: #c0392b;
+            border-color: #c0392b;
+            color: #fff;
+            font-weight: bold;
+        }
+        .game-over-damage {
+            display: none;
+            max-width: 420px;
+            max-height: 260px;
+            overflow-y: auto;
+            margin: 0 auto 18px;
+            text-align: left;
+            font-size: 13px;
+        }
+        .game-over-recipe {
+            max-width: 460px;
+            margin: 0 auto 16px;
+            padding: 10px 14px;
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 10px;
+            font-size: 12px;
+            line-height: 1.7;
+            color: #555;
+            text-align: left;
+            word-break: break-all;
+        }
+        .game-over-recipe b {
+            color: #c0392b;
+        }
+        .recipe-btns {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .gd-title {
+            text-align: center;
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 6px;
+        }
+        .gd-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 4px 8px;
+            border-bottom: 1px dashed #e3e9f2;
+            color: #4b5563;
+        }
+        .gd-row:last-child { border-bottom: none; }
+        .gd-row .gd-rank { min-width: 26px; color: #9aa7b8; }
+        .gd-row .gd-name { flex: 1; font-weight: bold; }
+        .gd-row .gd-value { font-weight: bold; color: #23324d; }
+        .game-over-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 18px;
+            margin: 10px 0 4px;
+        }
+        .st-card { min-width: 0; }
+        .st-title { text-align: center; font-size: 12px; color: #8e6fd0; font-weight: bold; margin-bottom: 4px; }
+        .st-card .gd-row { padding: 2px 6px; font-size: 12px; }
+        .st-card .gd-row .gd-name { font-weight: normal; }
+        .tournament-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+        }
+        .tournament-content {
+            background: linear-gradient(135deg,#fff,#f0f0f0);
+            padding: 20px 26px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 92vw;
+            max-height: 88vh;
+            overflow-y: auto;
+            text-align: center;
+        }
+        .tournament-title { font-size: 26px; font-weight: bold; color: #e74c3c; margin-bottom: 6px; }
+        .tournament-sub { font-size: 12px; color: #666; margin-bottom: 14px; }
+        .bracket { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; justify-content: center; text-align: left; }
+        .bracket-round { display: flex; flex-direction: column; gap: 12px; min-width: 200px; }
+        .bracket-round-title { font-size: 13px; font-weight: bold; color: #34495e; text-align: center; }
+        .bracket-match { border: 1px solid #dce6f5; border-radius: 10px; background: #f7f9fc; padding: 8px 10px; font-size: 12px; }
+        .bm-side { display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; border-radius: 5px; color: #4b5563; }
+        .bm-side.win { background: #fdecea; color: #c0392b; font-weight: bold; }
+        .bm-meta { margin-top: 6px; font-size: 11px; color: #888; }
+        .bm-btns { display: flex; gap: 6px; margin-top: 6px; }
+        .bm-btns button {
+            flex: 1; padding: 4px 6px; font-size: 11px; border: none; border-radius: 5px;
+            cursor: pointer; background: linear-gradient(135deg,#e74c3c,#c0392b); color: #fff;
+        }
+        .bm-btns button.ghost { background: #eef3fb; color: #34495e; }
+        .bm-detail { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #dce6f5; font-size: 11px; color: #4b5563; max-height: 160px; overflow-y: auto; }
+        .bm-detail .gd-row { padding: 2px 4px; }
+        .bracket-champion { padding: 12px; border: 2px solid #f1c40f; border-radius: 10px; background: #fffaf0; font-size: 16px; font-weight: bold; color: #c0392b; text-align: center; }
+        #tournamentPlayerList {
+            max-height: 210px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2px 8px;
+            text-align: left;
+        }
+        #tournamentControls .btn { margin-top: 4px; padding: 5px 12px; font-size: 12px; }
+        .tp-item { font-size: 11px; cursor: pointer; justify-content: flex-start !important; gap: 4px; }
+        .bm-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+        .bm-badge { font-size: 10px; padding: 1px 6px; border-radius: 9px; background: #fff3cd; color: #a1620a; border: 1px solid #f1c40f; }
+        .bm-bye { opacity: 0.8; }
+        .bm-detail .gd-title { margin-top: 6px; }
+        .mode-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding: 6px;
+            background: rgba(255,255,255,0.85);
+            border-radius: 12px;
+        }
+        .mode-btn {
+            padding: 8px 18px;
+            font-size: 14px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: #555;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .mode-btn:hover { background: #eef2fa; }
+        .mode-btn.active {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: #fff;
+        }
+        .stat-value.green-team { color: #2ecc71; }
+        .stat-value.yellow-team { color: #d4ac0d; }
+        .endless-stats {
+            display: none;
+            gap: 16px;
+            flex-wrap: wrap;
+            font-size: 13px;
+            justify-content: center;
+            background: rgba(255,255,255,0.8);
+            padding: 8px 12px;
+            border-radius: 8px;
+        }
+        .endless-stats b { color: #e74c3c; }
+        .codex-btn {
+            display: inline-block;
+            text-decoration: none;
+            background: linear-gradient(135deg, #3498db, #2471a3);
+        }
+        .codex-btn:hover { background: linear-gradient(135deg, #5dade2, #2e86c1); }
+        
+        /* ===== 测试模式侧边面板 ===== */
+        .test-panel {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            width: 300px;
+            max-height: calc(100vh - 24px);
+            overflow-y: auto;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            background: rgba(18, 26, 42, 0.96);
+            color: #e6ecf5;
+            border-radius: 12px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+            z-index: 900;
+            font-size: 12px;
+        }
+        .test-panel.show { display: flex; }
+        .test-panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 14px;
+            font-weight: bold;
+            color: #ffd479;
+        }
+        .test-section {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding-bottom: 9px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .test-section:last-child { border-bottom: none; padding-bottom: 0; }
+        .test-section h4 { font-size: 12px; color: #8fd3ff; }
+        .test-row { display: flex; align-items: center; gap: 5px; }
+        .test-row select, .test-row input[type="text"], .test-row input[type="number"] {
+            flex: 1;
+            min-width: 0;
+            padding: 3px 6px;
+            border-radius: 5px;
+            border: 1px solid #3d4c66;
+            background: #24304a;
+            color: #fff;
+            font-size: 11px;
+        }
+        .test-row input[type="range"] { flex: 1; min-width: 0; }
+        .test-label { flex-shrink: 0; width: 30px; color: #9fb2d1; }
+        .test-btn {
+            flex-shrink: 0;
+            padding: 4px 7px;
+            border: none;
+            border-radius: 5px;
+            background: #3d5a80;
+            color: #fff;
+            font-size: 11px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .test-btn:hover { background: #4f74a3; }
+        .test-btn.primary { background: #2a7a4f; }
+        .test-btn.primary:hover { background: #359363; }
+        .test-btn.danger { background: #8f3434; }
+        .test-btn.danger:hover { background: #a94242; }
+        .test-check { display: flex; align-items: center; gap: 6px; color: #c7d3e3; }
+        .test-log {
+            min-height: 34px;
+            max-height: 90px;
+            overflow-y: auto;
+            padding: 5px 6px;
+            border-radius: 6px;
+            background: #101827;
+            color: #9fe3b3;
+            font-size: 11px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
