@@ -104,7 +104,6 @@
             brawl: ['GUITOU', 'BAIDAN', 'HEIDAN', 'PO9', null, null, null, null]
         };
         let asymTeamSize = { red: 1, blue: 2 };
-        let testTeamSize = { red: 3, blue: 3 };
         let ffaTeamSize = 1;
         let nigeTeamSize = 1;
         let brawlPlayerCount = 4;
@@ -112,6 +111,8 @@
         // 顺子挑战固定敌方阵容
         const STRAIGHT_TEAM_TYPES = ['ERSHI', 'TANGSHUI', 'HEIDAN', 'BAIDAN', 'LIUCHUANCHUAN'];
         let asymBalanceEnabled = true;
+        // 自定义模式默认是沙盒（不自动结算），勾选后分出胜负时正常弹出结算
+        let asymAutoEnd = false;
         let activeSlot = { team: 'red', index: 0 };
         let matchHandicap = { red: 1, blue: 1, green: 1, yellow: 1 };
         let matchAttackHandicap = { red: 1, blue: 1, green: 1, yellow: 1 };
@@ -404,7 +405,7 @@
         // 双生组合成员显示为「（双生）名字」，开局选中的普通角色不加前缀。按身份而非入场时间区分。
         function getUnitIdentity(unit) {
             if (!unit) return '';
-            if (unit.isLegacySummon || unit.isNigeLegion || unit.isPet) return 'summon';
+            if (unit.isLegacySummon || unit.isNigeLegion || unit.isPet || unit.isRoachMinion) return 'summon';
             if (isTwinComboUnit(unit)) return 'twin';
             return '';
         }
@@ -579,10 +580,6 @@
                     if (team === 'red') return asymTeamSize.red;
                     if (team === 'blue') return asymTeamSize.blue;
                     return 0;
-                case 'test':
-                    if (team === 'red') return testTeamSize.red;
-                    if (team === 'blue') return testTeamSize.blue;
-                    return 0;
                 default:
                     return team === 'red' || team === 'blue' ? 1 : 0;
             }
@@ -602,7 +599,7 @@
                 const summary = `红方 ${redCount} 人 vs 蓝方 ${blueCount} 人`;
                 if (redCount === blueCount) return summary;
                 if (!asymBalanceEnabled) return `${summary}（未开启非对称配平）`;
-                return `${summary}（少人方按总血量 / 攻击倍率自动配平；双生组合按 1 人计）`;
+                return `${summary}（少人方总血量按人数比例补齐；攻击倍率按比例^0.85 补偿，上限 ×4.0；双生组合按 1 人计）`;
             }
             
             if (currentMode === 'ffa') {
@@ -619,10 +616,6 @@
             
             if (currentMode === 'straight') {
                 return `玩家 ${straightPlayerCount} 人挑战顺子五人组`;
-            }
-            
-            if (currentMode === 'test') {
-                return `红方 ${testTeamSize.red} 人 vs 蓝方 ${testTeamSize.blue} 人 · 开局后可用右侧测试面板自由操作`;
             }
             
             return '';
@@ -796,8 +789,8 @@
             }
             
             // 同队不可重复：若该角色已在同队其他槽位，则两个槽位互换
-            // 大乱斗每人独立成队、测试模式允许重复，均不做互换
-            const otherIndex = (team === 'brawl' || currentMode === 'test')
+            // 大乱斗每人独立成队、自定义模式允许重复，均不做互换
+            const otherIndex = (team === 'brawl' || currentMode === 'asym')
                 ? -1
                 : slots.findIndex((key, index) => index < slotCount && index !== slotIndex && key === roleKey);
             if (otherIndex !== -1) {
@@ -808,14 +801,14 @@
         }
         
         // 随机配队：按当前模式所有可见队伍与槽位数，为每队独立随机分配角色。
-        // 同队内不重复（大乱斗 / 测试模式允许重复），跨队不走去重，允许同一角色分属两队。
+        // 同队内不重复（大乱斗 / 自定义模式允许重复），跨队不走去重，允许同一角色分属两队。
         // 使用 Math.random 而非战斗种子 rng，纯 UI 便利操作，不影响对局可复现性。
         function randomizeTeams() {
             const teams = getVisibleTeams().filter(team => getTeamSlotCount(team) > 0);
             const pool = ROLE_LIST.map(role => role.key);
             for (const team of teams) {
                 const count = getTeamSlotCount(team);
-                const allowDup = (team === 'brawl' || currentMode === 'test');
+                const allowDup = (team === 'brawl' || currentMode === 'asym');
                 const slots = selectionState[team] || (selectionState[team] = []);
                 if (allowDup) {
                     for (let i = 0; i < count; i++) {
@@ -889,7 +882,6 @@
             });
             
             document.getElementById('asymControls').classList.toggle('show', mode === 'asym');
-            document.getElementById('testControls').classList.toggle('show', mode === 'test');
             document.getElementById('ffaControls').classList.toggle('show', mode === 'ffa');
             document.getElementById('nigeControls').classList.toggle('show', mode === 'nigeTeam');
             document.getElementById('brawlControls').classList.toggle('show', mode === 'brawl');
@@ -907,14 +899,7 @@
             document.getElementById('blueTeamLabel').textContent =
                 mode === 'nigeTeam' ? '军团:' : (mode === 'straight' ? '顺子:' : '蓝方:');
             
-            setTestPanelOpen(mode === 'test');
-            renderRoster();
-        }
-        
-        function setTestTeamSize(side, raw) {
-            const n = Math.min(3, Math.max(1, parseInt(raw, 10) || 1));
-            testTeamSize[side] = n;
-            document.getElementById(side === 'red' ? 'testRedCount' : 'testBlueCount').value = n;
+            setTestPanelOpen(mode === 'asym');
             renderRoster();
         }
         
@@ -931,14 +916,6 @@
         
         document.getElementById('asymBlueCount').addEventListener('change', function(e) {
             setAsymTeamSize('blue', e.target.value);
-        });
-        
-        document.getElementById('testRedCount').addEventListener('change', function(e) {
-            setTestTeamSize('red', e.target.value);
-        });
-        
-        document.getElementById('testBlueCount').addEventListener('change', function(e) {
-            setTestTeamSize('blue', e.target.value);
         });
         
         document.getElementById('ffaCount').addEventListener('change', function(e) {
@@ -964,6 +941,10 @@
         document.getElementById('asymBalance').addEventListener('change', function(e) {
             asymBalanceEnabled = e.target.checked;
             renderRoster();
+        });
+        
+        document.getElementById('asymAutoEnd').addEventListener('change', function(e) {
+            asymAutoEnd = e.target.checked;
         });
         
         function distance(x1, y1, x2, y2) {

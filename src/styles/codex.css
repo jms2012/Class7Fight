@@ -184,6 +184,30 @@
             gap: 12px;
             margin-bottom: 10px;
         }
+        .codex-title { min-width: 0; }
+        .codex-toggle {
+            margin-left: auto;
+            flex-shrink: 0;
+            padding: 5px 12px;
+            border: 1px solid #d5e0f5;
+            border-radius: 999px;
+            background: #f4f8ff;
+            color: #3152b8;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .codex-toggle:hover { background: #e8f0ff; border-color: #b9cdf0; }
+        .codex-detail {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed #e1e8f4;
+        }
+        .codex-card.expanded .codex-detail { display: flex; }
         .avatar {
             width: 46px;
             height: 46px;
@@ -369,4 +393,77 @@
             }
             .tab-panel { padding: 12px; }
             .codex-card { padding: 15px; }
+        }
+
+        /* 技能演示区 */
+        .codex-demo {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px dashed #e3e9f2;
+        }
+        .codex-demo-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .codex-demo-head > span:first-child {
+            color: #34495e;
+            font-size: 13px;
+            font-weight: 800;
+        }
+        .codex-demo-tip {
+            color: #8a97ab;
+            font-size: 11px;
+        }
+        .codex-demo-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .codex-demo-chip {
+            padding: 5px 11px;
+            border: 1px solid #cfdcf2;
+            border-radius: 999px;
+            background: #f2f7ff;
+            color: #3152b8;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+        }
+        .codex-demo-chip:hover { background: #e3edff; border-color: #b6caea; }
+        .codex-demo-chip.active {
+            background: #3152b8;
+            border-color: #3152b8;
+            color: #fff;
+        }
+        .codex-demo-stage {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+            background: #f4f7fc;
+            border: 1px solid #e1e8f4;
+            border-radius: 12px;
+            min-height: 80px;
+        }
+        .codex-demo-stage[hidden] { display: none; }
+        .codex-demo-frame {
+            display: block;
+            width: 100%;
+            max-width: 420px;
+            height: 420px;
+            border: none;
+            border-radius: 8px;
+            background: #fff;
+        }
+        .codex-demo-loading {
+            padding: 26px 0;
+            color: #8a97ab;
+            font-size: 12px;
         }

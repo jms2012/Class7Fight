@@ -86,10 +86,7 @@
                     if (char.team === 'blue') char.isStraightUnit = true;
                 }
             } else if (currentMode === 'asym') {
-                spawnTeam(teams.red, 'red', leftX, midY, gapForTeamCount(teams.red.length), matchHandicap.red, matchAttackHandicap.red);
-                spawnTeam(teams.blue, 'blue', rightX, midY, gapForTeamCount(teams.blue.length), matchHandicap.blue, matchAttackHandicap.blue);
-            } else if (currentMode === 'test') {
-                // 测试模式：常规 3v3 起步，之后可用右侧面板自由增删与改数值
+                // 自定义：任意人数 + 开局后可用调试面板增删单位、改数值、暂停单步
                 spawnTeam(teams.red, 'red', leftX, midY, gapForTeamCount(teams.red.length), matchHandicap.red, matchAttackHandicap.red);
                 spawnTeam(teams.blue, 'blue', rightX, midY, gapForTeamCount(teams.blue.length), matchHandicap.blue, matchAttackHandicap.blue);
             } else if (currentMode === 'nigeTeam') {
@@ -197,7 +194,7 @@
                         alert('请为所有槽位选择角色');
                         return;
                     }
-                    if (currentMode !== 'test' && roles.some((key, index) => roles.indexOf(key) !== index)) {
+                    if (currentMode !== 'asym' && roles.some((key, index) => roles.indexOf(key) !== index)) {
                         alert('同一方不能选择相同角色');
                         return;
                     }
@@ -220,7 +217,6 @@
             brawl: '大乱斗',
             straight: '顺子挑战',
             asym: '自定义',
-            test: '测试模式',
             tournament: '淘汰赛'
         };
         const VALID_MODES = Object.keys(MODE_LABELS);
@@ -234,12 +230,12 @@
                 mode: (currentMode === 'tournament' ? 'classic' : currentMode),
                 selection: JSON.parse(JSON.stringify(selectionState)),
                 asymTeamSize: { red: asymTeamSize.red, blue: asymTeamSize.blue },
-                testTeamSize: { red: testTeamSize.red, blue: testTeamSize.blue },
                 ffaTeamSize: ffaTeamSize,
                 nigeTeamSize: nigeTeamSize,
                 brawlPlayerCount: brawlPlayerCount,
                 straightPlayerCount: straightPlayerCount,
                 asymBalanceEnabled: !!asymBalanceEnabled,
+                asymAutoEnd: !!asymAutoEnd,
                 playbackSpeed: playbackSpeed
             };
         }
@@ -281,15 +277,12 @@
                 red: clampInt(r.asymTeamSize && r.asymTeamSize.red, 1, 8, 1),
                 blue: clampInt(r.asymTeamSize && r.asymTeamSize.blue, 1, 8, 2)
             };
-            testTeamSize = {
-                red: clampInt(r.testTeamSize && r.testTeamSize.red, 1, 3, 3),
-                blue: clampInt(r.testTeamSize && r.testTeamSize.blue, 1, 3, 3)
-            };
             ffaTeamSize = clampInt(r.ffaTeamSize, 1, 3, 1);
             nigeTeamSize = clampInt(r.nigeTeamSize, 1, 3, 1);
             brawlPlayerCount = clampInt(r.brawlPlayerCount, 2, 8, 4);
             straightPlayerCount = clampInt(r.straightPlayerCount, 1, 3, 2);
             asymBalanceEnabled = r.asymBalanceEnabled !== false;
+            asymAutoEnd = r.asymAutoEnd === true;
             playbackSpeed = clampFloat(r.playbackSpeed, 0.2, 10, 1.5);
             matchSeed = r.seed >>> 0;
 
@@ -301,8 +294,8 @@
             // 同步回控件，避免界面显示与配方不一致
             setControlValue('asymRedCount', asymTeamSize.red);
             setControlValue('asymBlueCount', asymTeamSize.blue);
-            setControlValue('testRedCount', testTeamSize.red);
-            setControlValue('testBlueCount', testTeamSize.blue);
+            const autoEndEl = document.getElementById('asymAutoEnd');
+            if (autoEndEl) autoEndEl.checked = asymAutoEnd;
             setControlValue('ffaCount', ffaTeamSize);
             setControlValue('nigePlayerCount', nigeTeamSize);
             setControlValue('brawlPlayerCount', brawlPlayerCount);

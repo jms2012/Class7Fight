@@ -664,7 +664,7 @@
                 this.name = '狮王';
                 this.color = color;
                 this.team = team;
-                this.radius = 22;
+                this.radius = 20;
                 this.maxHp = 1000;
                 this.hp = 1000;
 
@@ -711,8 +711,8 @@
                 this.hp -= cost;
                 this._hpBefore = this.hp + cost;
                 showDamageText(this, cost, this);
-                this.bloodRageDamage = Math.min(0.5, cost * 0.005);
-                this.bloodRageAttackSpeed = Math.min(0.4, cost * 0.006);
+                this.bloodRageDamage = Math.min(0.25, cost * 0.004);
+                this.bloodRageAttackSpeed = Math.min(0.2, cost * 0.005);
                 this.bloodRageUntil = now + 3000 / gameSpeed;
                 return cost;
             }
@@ -730,7 +730,7 @@
                 if (this.hp <= 0) return;
                 const now = battleNow();
 
-                // 主动卖血「咆哮」：自损当前生命 5%，换取 3 秒攻速翻倍
+                // 主动卖血「咆哮」：自损当前生命 5%，换取 3 秒攻速 ×1.5
                 if (now - this.lastRoarTime >= this.roarInterval / gameSpeed) {
                     this.lastRoarTime = now;
                     this.payBlood(now);
@@ -765,7 +765,7 @@
                         for (const c of allChars) {
                             if (!c || c === this || c.hp <= 0 || c.team === this.team || isHiddenTarget(c)) continue;
                             if (Math.hypot(c.x - this.x, c.y - this.y) < this.radius + c.radius + 10) {
-                                const res = c.takeDamage(40, this, floatTexts);
+                                const res = c.takeDamage(38, this, floatTexts);
                                 showDamageText(c, res.damage, this);
                                 c.stunTimer = Math.max(c.stunTimer || 0, 0.8);
                                 c._ctrlSource = this;
@@ -799,7 +799,7 @@
                 const dist = Math.hypot(enemy.x - this.x, enemy.y - this.y);
                 const angle = Math.atan2(enemy.y - this.y, enemy.x - this.x);
                 const fury = this.furyMultipliers();
-                const rageMult = now < this.rageUntil ? 2 : 1;
+                const rageMult = now < this.rageUntil ? 1.5 : 1;
                 const speedMult = fury.attackSpeed * rageMult;
 
                 if (dist <= this.attackRange) {
@@ -818,7 +818,7 @@
                             y: startY,
                             endX: startX + Math.cos(spreadAngle) * clawLength,
                             endY: startY + Math.sin(spreadAngle) * clawLength,
-                            damage: Math.round(22 * fury.damage),
+                            damage: Math.round(20 * fury.damage),
                             owner: this,
                             color: '#e67e22',
                             life: 0.25,
@@ -840,7 +840,7 @@
                     vx: Math.cos(angle) * 4.5,
                     vy: Math.sin(angle) * 4.5,
                     radius: 14,
-                    damage: Math.round(50 * fury.damage),
+                    damage: Math.round(48 * fury.damage),
                     owner: this,
                     color: '#7f8c8d',
                     life: 3,
@@ -921,6 +921,529 @@
                 ctx.font = 'bold 10px Arial';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 21);
                 ctx.restore();
+            }
+        }
+
+        // 小蟑螂：卵孵出的 10 血小单位，攻击方式与蟑螂王本体一致
+        class RoachMinion {
+            constructor(x, y, color, team, id) {
+                this.x = x; this.y = y; this.id = id;
+                this.name = '小蟑螂';
+                this.color = color;
+                this.team = team;
+                this.radius = 8;
+                this.maxHp = 10;
+                this.hp = 10;
+                this.isRoachMinion = true;
+
+                this.moveAngle = rng() * Math.PI * 2;
+                this.speed = BASE_SPEED;
+                this.vx = Math.cos(this.moveAngle) * this.speed;
+                this.vy = Math.sin(this.moveAngle) * this.speed;
+
+                this.attackRange = 60;
+                this.lastMeleeTime = battleNow();
+                this.meleeInterval = 1200;
+                this.lastSpitTime = battleNow() - 400;
+                this.spitInterval = 2800;
+
+                this.lastCollisionTime = battleNow();
+                this.collisionCooldown = 1000;
+                this.target = null;
+            }
+
+            update(allChars, projList) {
+                if (this.hp <= 0) return;
+                this.target = findNearestEnemy(this, allChars);
+                this.checkCollision(allChars);
+                this.attack(projList);
+                this.move();
+            }
+
+            attack(projList) {
+                const now = battleNow();
+                const enemy = this.target;
+                if (!enemy) return;
+                const dist = Math.hypot(enemy.x - this.x, enemy.y - this.y);
+                const angle = Math.atan2(enemy.y - this.y, enemy.x - this.x);
+
+                if (dist <= this.attackRange) {
+                    if (now - this.lastMeleeTime < this.meleeInterval / gameSpeed) return;
+                    this.lastMeleeTime = now;
+                    for (let i = -1; i <= 1; i += 2) {
+                        const clawLength = this.attackRange - this.radius;
+                        const startX = this.x + Math.cos(angle) * this.radius;
+                        const startY = this.y + Math.sin(angle) * this.radius;
+                        projList.push({
+                            type: 'claw',
+                            x: startX, y: startY,
+                            endX: startX + Math.cos(angle + i * 0.16) * clawLength,
+                            endY: startY + Math.sin(angle + i * 0.16) * clawLength,
+                            damage: 20, owner: this, color: '#8a4b1f',
+                            life: 0.25, length: clawLength
+                        });
+                    }
+                    return;
+                }
+
+                if (now - this.lastSpitTime < this.spitInterval / gameSpeed) return;
+                this.lastSpitTime = now;
+                projList.push({
+                    type: 'bullet',
+                    x: this.x, y: this.y,
+                    vx: Math.cos(angle) * 5.5,
+                    vy: Math.sin(angle) * 5.5,
+                    radius: 6, damage: 24, owner: this,
+                    color: '#8a4b1f', life: 3,
+                    canBounce: false, maxPenetrate: 1,
+                    trail: [], maxTrail: 5
+                });
+            }
+
+            checkCollision(chars) {
+                for (const c of chars) {
+                    if (c === this || c.hp <= 0 || c.team === this.team) continue;
+                    const result = checkSquareCollision(this, c);
+                    if (!result.collision) continue;
+                    reflectVelocity(this, result.nx, result.ny);
+                    reflectVelocity(c, -result.nx, -result.ny);
+                    const overlap = result.overlap + 0.5;
+                    this.x -= result.nx * overlap * 0.5;
+                    this.y -= result.ny * overlap * 0.5;
+                    c.x += result.nx * overlap * 0.5;
+                    c.y += result.ny * overlap * 0.5;
+                    clampToBounds(this);
+                    clampToBounds(c);
+                    break;
+                }
+                this.lastCollisionTime = battleNow();
+            }
+
+            move() {
+                const mag = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                if (mag > 0.001) {
+                    const moveSpeed = (this.currentSpeed || this.speed || BASE_SPEED) * getSpeedScale(this);
+                    this.x += (this.vx / mag) * moveSpeed * gameSpeed * deltaTime * 60;
+                    this.y += (this.vy / mag) * moveSpeed * gameSpeed * deltaTime * 60;
+                }
+                if (this.x < PADDING + this.radius || this.x > WIDTH - PADDING - this.radius) {
+                    this.vx *= -1;
+                    this.x = Math.max(PADDING + this.radius, Math.min(WIDTH - PADDING - this.radius, this.x));
+                }
+                if (this.y < PADDING + this.radius || this.y > HEIGHT - PADDING - this.radius) {
+                    this.vy *= -1;
+                    this.y = Math.max(PADDING + this.radius, Math.min(HEIGHT - PADDING - this.radius, this.y));
+                }
+                normalizeVelocity(this);
+            }
+
+            takeDamage(damage, attacker, floatTexts) {
+                if (this.timeFieldEffect > 0) damage = damage * 1.5;
+                if (this.damageReduction > 0) damage = damage * 0.9;
+                this.hp -= damage;
+                if (this.hp <= 0) {
+                    this.hp = 0;
+                    return { killed: true, damage: damage };
+                }
+                return { killed: false, damage: damage };
+            }
+
+            draw(ctx) {
+                if (this.hp <= 0) return;
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, this.radius, this.radius * 0.82, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 9px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(this.name, 0, -this.radius - 4);
+                ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 13);
+                ctx.restore();
+            }
+        }
+
+        // 蟑螂王：边走边撒卵（踩中掉血 / 没人踩就孵化小蟑螂），本体近战 + 远程，残血越容易闪避
+        class RoachKing {
+            constructor(x, y, color, team, id) {
+                this.x = x; this.y = y; this.id = id;
+                this.name = '蟑螂王';
+                this.color = color;
+                this.team = team;
+                this.radius = 20;
+                this.maxHp = 1000;
+                this.hp = 1000;
+
+                this.moveAngle = rng() * Math.PI * 2;
+                this.speed = BASE_SPEED;
+                this.vx = Math.cos(this.moveAngle) * this.speed;
+                this.vy = Math.sin(this.moveAngle) * this.speed;
+
+                this.attackRange = 85;
+                this.lastMeleeTime = battleNow();
+                this.meleeInterval = 1200;
+                this.lastSpitTime = battleNow() - 600;
+                this.spitInterval = 2800;
+
+                // 蟑螂卵：边走边掉，最多 3 枚；8 游戏秒没人踩就孵化，踩中则原地爆炸
+                this.eggs = [];
+                this.explosions = [];
+                this.maxEggs = 3;
+                this.lastEggTime = battleNow();
+                this.eggDropInterval = 3600;
+                this.eggRadius = 13;
+                this.eggLife = 8;
+                this.eggDamage = 28;
+                this.eggBlastRadius = 58;
+                this.maxRoaches = 4;
+
+                // 低血闪避
+                this.invulnUntil = 0;
+                this.nextDodgeRollTime = 0;
+                this.dodgeBuffUntil = 0;
+
+                this.lastCollisionTime = battleNow();
+                this.collisionCooldown = 1000;
+                this.target = null;
+            }
+
+            update(allChars, projList, floatTexts) {
+                if (this.hp <= 0) {
+                    this.eggs.length = 0;
+                    this.explosions.length = 0;
+                    return;
+                }
+                for (let i = this.explosions.length - 1; i >= 0; i--) {
+                    this.explosions[i].life -= gameSpeed * deltaTime;
+                    if (this.explosions[i].life <= 0) this.explosions.splice(i, 1);
+                }
+                this.updateEggs(allChars, floatTexts);
+                this.dropEgg();
+                this.target = findNearestEnemy(this, allChars);
+                this.checkCollision(allChars);
+                this.attack(allChars, projList);
+                this.move();
+            }
+
+            roachCount() {
+                let count = 0;
+                for (const c of characters) {
+                    if (c && c !== this && c.isRoachMinion && c.hp > 0 && c.team === this.team) count++;
+                }
+                return count;
+            }
+
+            dropEgg() {
+                const now = battleNow();
+                if (now - this.lastEggTime < this.eggDropInterval / gameSpeed) return;
+                if (this.eggs.length >= this.maxEggs) return;
+                if (this.roachCount() + this.eggs.length >= this.maxEggs + this.maxRoaches) return;
+                this.lastEggTime = now;
+                const ox = (rng() - 0.5) * 18;
+                const oy = (rng() - 0.5) * 18;
+                const x = Math.max(PADDING + 8, Math.min(WIDTH - PADDING - 8, this.x + ox));
+                const y = Math.max(PADDING + 8, Math.min(HEIGHT - PADDING - 8, this.y + oy));
+                this.eggs.push({ x: x, y: y, life: this.eggLife, maxLife: this.eggLife });
+            }
+
+            updateEggs(allChars, floatTexts) {
+                for (let i = this.eggs.length - 1; i >= 0; i--) {
+                    const egg = this.eggs[i];
+                    egg.life -= gameSpeed * deltaTime;
+
+                    let stepped = false;
+                    for (const c of allChars) {
+                        if (!c || c === this || c.hp <= 0 || c.team === this.team) continue;
+                        if (isHiddenTarget(c)) continue;
+                        if (distance(c.x, c.y, egg.x, egg.y) > this.eggRadius + c.radius * 0.55) continue;
+                        stepped = true;
+                        break;
+                    }
+
+                    if (stepped) {
+                        this.explodeEgg(egg, allChars, floatTexts);
+                        this.eggs.splice(i, 1);
+                        continue;
+                    }
+                    if (egg.life <= 0) {
+                        this.eggs.splice(i, 1);
+                        this.hatchRoach(egg);
+                    }
+                }
+            }
+
+            // 卵被踩中：原地爆炸，对范围内所有敌人造成伤害
+            explodeEgg(egg, allChars, floatTexts) {
+                for (const c of allChars) {
+                    if (!c || c === this || c.hp <= 0 || c.team === this.team) continue;
+                    if (isHiddenTarget(c)) continue;
+                    if (distance(c.x, c.y, egg.x, egg.y) > this.eggBlastRadius + c.radius * 0.5) continue;
+                    const result = c.takeDamage(this.eggDamage, this, floatTexts);
+                    showDamageText(c, result.damage, this);
+                }
+                this.explosions.push({ x: egg.x, y: egg.y, life: 0.45, maxLife: 0.45 });
+            }
+
+            hatchRoach(egg) {
+                if (this.roachCount() >= this.maxRoaches) return;
+                const roach = new RoachMinion(egg.x, egg.y, this.color, this.team, characters.length);
+                characters.push(roach);
+            }
+
+            attack(chars, projList) {
+                const now = battleNow();
+                const enemy = this.target || findNearestEnemy(this, chars);
+                if (!enemy) return;
+                const dist = Math.hypot(enemy.x - this.x, enemy.y - this.y);
+                const angle = Math.atan2(enemy.y - this.y, enemy.x - this.x);
+                // 闪避成功后的 2 秒：攻击间隔 -20%
+                const speedFactor = now < this.dodgeBuffUntil ? 0.8 : 1;
+
+                if (dist <= this.attackRange) {
+                    if (now - this.lastMeleeTime < this.meleeInterval * speedFactor / gameSpeed) return;
+                    this.lastMeleeTime = now;
+                    const clawLength = this.attackRange - this.radius;
+                    for (let i = -1; i <= 1; i += 2) {
+                        const startX = this.x + Math.cos(angle) * this.radius;
+                        const startY = this.y + Math.sin(angle) * this.radius;
+                        projList.push({
+                            type: 'claw',
+                            x: startX, y: startY,
+                            endX: startX + Math.cos(angle + i * 0.18) * clawLength,
+                            endY: startY + Math.sin(angle + i * 0.18) * clawLength,
+                            damage: 20, owner: this, color: '#8a4b1f',
+                            life: 0.25, length: clawLength
+                        });
+                    }
+                    return;
+                }
+
+                if (now - this.lastSpitTime < this.spitInterval * speedFactor / gameSpeed) return;
+                this.lastSpitTime = now;
+                projList.push({
+                    type: 'bullet',
+                    x: this.x, y: this.y,
+                    vx: Math.cos(angle) * 5.5,
+                    vy: Math.sin(angle) * 5.5,
+                    radius: 7, damage: 24, owner: this,
+                    color: '#8a4b1f', life: 3,
+                    canBounce: false, maxPenetrate: 1,
+                    trail: [], maxTrail: 6
+                });
+            }
+
+            checkCollision(chars) {
+                for (const c of chars) {
+                    if (c === this || c.hp <= 0 || c.team === this.team) continue;
+                    const result = checkSquareCollision(this, c);
+                    if (!result.collision) continue;
+                    reflectVelocity(this, result.nx, result.ny);
+                    reflectVelocity(c, -result.nx, -result.ny);
+                    const overlap = result.overlap + 0.5;
+                    this.x -= result.nx * overlap * 0.5;
+                    this.y -= result.ny * overlap * 0.5;
+                    c.x += result.nx * overlap * 0.5;
+                    c.y += result.ny * overlap * 0.5;
+                    clampToBounds(this);
+                    clampToBounds(c);
+                    break;
+                }
+                this.lastCollisionTime = battleNow();
+            }
+
+            move() {
+                const mag = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                if (mag > 0.001) {
+                    const moveSpeed = (this.currentSpeed || this.speed || BASE_SPEED) * getSpeedScale(this);
+                    this.x += (this.vx / mag) * moveSpeed * gameSpeed * deltaTime * 60;
+                    this.y += (this.vy / mag) * moveSpeed * gameSpeed * deltaTime * 60;
+                }
+                if (this.x < PADDING + this.radius || this.x > WIDTH - PADDING - this.radius) {
+                    this.vx *= -1;
+                    this.x = Math.max(PADDING + this.radius, Math.min(WIDTH - PADDING - this.radius, this.x));
+                }
+                if (this.y < PADDING + this.radius || this.y > HEIGHT - PADDING - this.radius) {
+                    this.vy *= -1;
+                    this.y = Math.max(PADDING + this.radius, Math.min(HEIGHT - PADDING - this.radius, this.y));
+                }
+                normalizeVelocity(this);
+            }
+
+            // 安全方向：16 个方向里挑一个弹幕最稀疏的落点（不贴墙、不进危险地面）
+            pickSafeDirection() {
+                const rays = [];
+                const hazards = [];
+                for (const c of characters) {
+                    if (!c || c === this || c.hp <= 0) continue;
+                    if (c.dustFields && c.dustFields.length) {
+                        for (const d of c.dustFields) hazards.push({ x: d.x, y: d.y, r: c.dustRadius || 60 });
+                    }
+                    if (c.sporeFields && c.sporeFields.length) {
+                        for (const f of c.sporeFields) hazards.push({ x: f.x, y: f.y, r: c.sporeRadius || 60 });
+                    }
+                }
+
+                // 只把敌方弹幕/激光/爪迹当作威胁
+                for (const p of projectiles) {
+                    if (!p || p.active === false) continue;
+                    if (p.owner === this || (p.owner && p.owner.team === this.team)) continue;
+                    let dx = 0, dy = 0;
+                    if (p.type === 'laser') {
+                        dx = p.targetX - p.x; dy = p.targetY - p.y;
+                    } else if (p.type === 'claw') {
+                        dx = p.endX - p.x; dy = p.endY - p.y;
+                    } else if (typeof p.vx === 'number' && typeof p.vy === 'number') {
+                        dx = p.vx; dy = p.vy;
+                    }
+                    const len = Math.hypot(dx, dy);
+                    if (len < 0.01) continue;
+                    rays.push({ x: p.x, y: p.y, dx: dx / len, dy: dy / len, range: Math.max(len, 200) });
+                }
+
+                const step = 52;
+                const minX = PADDING + this.radius, maxX = WIDTH - PADDING - this.radius;
+                const minY = PADDING + this.radius, maxY = HEIGHT - PADDING - this.radius;
+                let best = null;
+
+                for (let i = 0; i < 16; i++) {
+                    const angle = (Math.PI * 2 / 16) * i;
+                    const tx = Math.max(minX, Math.min(maxX, this.x + Math.cos(angle) * step));
+                    const ty = Math.max(minY, Math.min(maxY, this.y + Math.sin(angle) * step));
+                    const moveLen = Math.hypot(tx - this.x, ty - this.y);
+
+                    let score = 0;
+
+                    // 贴墙/贴角被钳制导致几乎没位移，直接重罚
+                    if (moveLen < step * 0.6) score -= 0.45;
+
+                    const wallMargin = Math.min(tx - minX, maxX - tx, ty - minY, maxY - ty);
+                    score += 0.25 * Math.min(1, wallMargin / 60);
+
+                    // 弹道净空：落点离弹道越远越安全
+                    let clear = 240;
+                    for (const r of rays) {
+                        const rx = tx - r.x, ry = ty - r.y;
+                        const along = rx * r.dx + ry * r.dy;
+                        if (along < -20 || along > r.range) continue;
+                        clear = Math.min(clear, Math.abs(rx * -r.dy + ry * r.dx));
+                    }
+                    score += 0.6 * Math.min(1, clear / 90);
+
+                    let inHazard = false;
+                    for (const h of hazards) {
+                        if (Math.hypot(h.x - tx, h.y - ty) < h.r) { inHazard = true; break; }
+                    }
+                    if (inHazard) score -= 0.15;
+
+                    if (!best || score > best.score) best = { score: score, x: tx, y: ty, angle: angle };
+                }
+                return best || { x: this.x, y: this.y, angle: 0 };
+            }
+
+            tryDodge(floatTexts) {
+                const spot = this.pickSafeDirection();
+                this.x = spot.x;
+                this.y = spot.y;
+                if (floatTexts) {
+                    floatTexts.push({
+                        x: this.x, y: this.y - this.radius - 18, text: '闪避',
+                        color: '#2ecc71', alpha: 1, vy: -0.5,
+                        life: 1, initialLife: 1,
+                        currentDamage: 0, targetDamage: 0, isComplete: true
+                    });
+                }
+                return true;
+            }
+
+            takeDamage(damage, attacker, floatTexts) {
+                if (this.timeFieldEffect > 0) damage = damage * 1.5;
+                if (this.damageReduction > 0) damage = damage * 0.9;
+
+                const now = battleNow();
+
+                // 无敌帧（闪避后的极短窗口）
+                if (damage > 0 && this.hp > 0 && now < this.invulnUntil) {
+                    return { killed: false, damage: 0 };
+                }
+
+                // 低血闪避：只对单次 ≥15 的直接伤害判定，粉笔灰/流血等持续小跳伤无法触发
+                if (damage >= 15 && this.hp > 0 && now >= this.nextDodgeRollTime) {
+                    const missing = 1 - Math.max(0, this.hp) / this.maxHp;
+                    const chance = Math.min(0.62, 0.12 + 0.48 * Math.pow(Math.max(0, missing), 1.5));
+                    if (rng() < chance) {
+                        this.tryDodge(floatTexts);
+                        this.invulnUntil = now + 180 / gameSpeed;
+                        this.nextDodgeRollTime = now + 2500 / gameSpeed;
+                        this.dodgeBuffUntil = now + 2000 / gameSpeed;
+                        return { killed: false, damage: 0 };
+                    }
+                    this.nextDodgeRollTime = now + 900 / gameSpeed;
+                }
+
+                this.hp -= damage;
+                if (this.hp > this.maxHp) this.hp = this.maxHp;
+                if (this.hp <= 0) {
+                    this.hp = 0;
+                    this.eggs.length = 0;
+                    return { killed: true, damage: damage };
+                }
+                return { killed: false, damage: damage };
+            }
+
+            draw(ctx) {
+                if (this.hp <= 0) return;
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                ctx.fillStyle = this.color;
+                ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
+
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 11px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(this.name, 0, -this.radius - 14);
+                ctx.font = 'bold 10px Arial';
+                ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 25);
+                ctx.restore();
+            }
+
+            // 地面层：卵画在角色下方（render 循环里通过该钩子调用）
+            drawRoachEggs(ctx) {
+                if (this.hp <= 0) return;
+                for (const egg of this.eggs) {
+                    ctx.save();
+                    ctx.translate(egg.x, egg.y);
+                    ctx.fillStyle = '#e8dcc4';
+                    ctx.strokeStyle = '#8a6b45';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, this.eggRadius * 0.72, this.eggRadius, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                }
+                for (const fx of this.explosions) {
+                    const progress = 1 - Math.max(0, fx.life) / fx.maxLife;
+                    const r = this.eggBlastRadius * (0.35 + 0.65 * progress);
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, 1 - progress);
+                    ctx.fillStyle = 'rgba(220,120,40,0.35)';
+                    ctx.beginPath();
+                    ctx.arc(fx.x, fx.y, r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#c85a1f';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(fx.x, fx.y, r, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
             }
         }
 
@@ -2830,13 +3353,20 @@
                 this.maxSplits = 8;
                 this.splitHp = 60;
                 this.splits = [];
+                this.splitExplosion = { damage: 30, radius: 60 };
+                this._splitBlasts = [];
                 this.canSplit = true;
                 this.target = null;
             }
             
             update(allChars, projList, floatTexts) {
                 if (this.hp <= 0) return;
-                
+
+                for (let i = this._splitBlasts.length - 1; i >= 0; i--) {
+                    this._splitBlasts[i].life -= gameSpeed * deltaTime;
+                    if (this._splitBlasts[i].life <= 0) this._splitBlasts.splice(i, 1);
+                }
+
                 this.attack(projList);
                 this.split(floatTexts);
                 this.updateSplits(projList);
@@ -2860,7 +3390,7 @@
                     y: this.y,
                     vx: Math.cos(angle) * 6,
                     vy: Math.sin(angle) * 6,
-                    damage: 30,
+                    damage: 38,
                     owner: this,
                     radius: 5,
                     color: this.color,
@@ -2897,7 +3427,35 @@
                 split.team = this.team;
                 split._baseMaxHp = this.splitHp;
                 applyMatchHandicap(split);
+                // 分身阵亡时爆炸：所有扣血入口都经过 hp 的 setter，无需逐个改伤害点
+                const owner = this;
+                let splitHp = split.hp;
+                Object.defineProperty(split, 'hp', {
+                    get: function () { return splitHp; },
+                    set: function (value) {
+                        splitHp = value;
+                        if (splitHp <= 0 && !split._exploded) {
+                            split._exploded = true;
+                            owner.explodeSplit(split);
+                        }
+                    },
+                    configurable: true,
+                    enumerable: true
+                });
                 this.splits.push(split);
+            }
+
+            // 分身爆炸：对范围内敌人造成伤害，并留下短暂扩散圈
+            explodeSplit(split) {
+                const cfg = this.splitExplosion;
+                for (const c of characters) {
+                    if (!c || c === this || c.hp <= 0 || c.team === this.team) continue;
+                    if (isHiddenTarget(c)) continue;
+                    if (Math.hypot(c.x - split.x, c.y - split.y) > cfg.radius + c.radius * 0.5) continue;
+                    const res = c.takeDamage(cfg.damage, this, floatingTexts);
+                    showDamageText(c, res.damage, this);
+                }
+                this._splitBlasts.push({ x: split.x, y: split.y, life: 0.4, maxLife: 0.4 });
             }
             
             updateSplits(projList) {
@@ -2943,7 +3501,7 @@
                                 y: split.y,
                                 vx: Math.cos(angle) * 6,
                                 vy: Math.sin(angle) * 6,
-                                damage: 30,
+                                damage: 34,
                                 owner: this,
                                 radius: 5,
                                 color: this.color,
@@ -7765,9 +8323,9 @@
                     return { min: 12, max: 36, plus: 0.22, times: 0.60 };
                 }
                 if (hpRatio < 0.6) {
-                    return { min: 8, max: 24, plus: 0.30, times: 0.45 };
+                    return { min: 8, max: 24, plus: 0.22, times: 0.60 };
                 }
-                return { min: 5, max: 15, plus: 0.40, times: 0.30 };
+                return { min: 5, max: 15, plus: 0.25, times: 0.45 };
             }
             
             // 像低客的黑调一样，把算式一个字一个字敲出来，敲完才发射
@@ -7982,12 +8540,13 @@
                     MAX = 15;
                 }
                 
-                let weights = { '+': 0.25, '-': 0.15, '×': 0.35, 'sum3': 0.15, 'mul3': 0.10 };
+                let weights = { '+': 0.20, '-': 0.10, '×': 0.45, 'sum3': 0.13, 'mul3': 0.12 };
                 
                 if (ratio < 0.3) {
-                    weights = { '+': 0.08, '-': 0.05, '×': 0.15, 'sum3': 0.07, 'mul3': 0.05, 'C': 0.10, 'T': 0.10, 'F': 0.10, '^': 0.15, '!': 0.15 };
+                    weights = { '+': 0.08, '-': 0.05, '×': 0.15, 'sum3': 0.07, 'mul3': 0.05, 'C': 0.12, 'T': 0.14, 'F': 0.10, '^': 0.12, '!': 0.12 };
                 } else if (ratio < 0.6) {
-                    weights = { '+': 0.12, '-': 0.06, '×': 0.20, 'sum3': 0.08, 'mul3': 0.06, 'C': 0.10, 'T': 0.19, 'F': 0.19 };
+                    // 30% 以上提高乘号权重；阶乘在 30% 以下仍可用
+                    weights = { '+': 0.10, '-': 0.04, '×': 0.30, 'sum3': 0.06, 'mul3': 0.04, 'C': 0.08, 'T': 0.12, 'F': 0.12, '!': 0.14 };
                 }
                 
                 const weightSum = Object.values(weights).reduce((sum, w) => sum + w, 0);

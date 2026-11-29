@@ -30,7 +30,8 @@
             { key: 'NIGE_HERO', name: '尼格' },
             { key: 'SHINIAN_CONTINUE', name: '续时·十年之后' },
             { key: 'WAHAHA', name: '娃哈哈' },
-            { key: 'SHIWANG', name: '狮王' }
+            { key: 'SHIWANG', name: '狮王' },
+            { key: 'ROACHKING', name: '蟑螂王' }
         ];
 
         function setRankingHint(text) {

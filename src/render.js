@@ -37,6 +37,7 @@
                 if (typeof char.drawDustFields === 'function') char.drawDustFields(ctx);
                 if (typeof char.drawSporeFields === 'function') char.drawSporeFields(ctx);
                 if (typeof char.drawMabaPath === 'function') char.drawMabaPath(ctx);
+                if (typeof char.drawRoachEggs === 'function') char.drawRoachEggs(ctx);
             }
 
             for (const proj of projectiles) {
@@ -387,6 +388,25 @@
                         ctx.font = 'bold 8px Arial';
                         ctx.textAlign = 'center';
                         ctx.fillText(`${Math.round(split.hp)}/${split.maxHp}`, 0, -splitHalf - 3);
+                        ctx.restore();
+                    }
+                }
+
+                if (char._splitBlasts && char._splitBlasts.length > 0) {
+                    for (const blast of char._splitBlasts) {
+                        const progress = 1 - Math.max(0, blast.life) / blast.maxLife;
+                        const r = char.splitExplosion.radius * (0.35 + 0.65 * progress);
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, 1 - progress);
+                        ctx.fillStyle = 'rgba(230,126,34,0.35)';
+                        ctx.beginPath();
+                        ctx.arc(blast.x, blast.y, r, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.strokeStyle = '#e67e22';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.arc(blast.x, blast.y, r, 0, Math.PI * 2);
+                        ctx.stroke();
                         ctx.restore();
                     }
                 }
@@ -2172,7 +2192,8 @@
             const teamsInPlay = Object.keys(matchTeams).filter(team => matchTeams[team] && matchTeams[team].length > 0);
             const activeTeams = teamsInPlay.filter(team => isTeamActive(team));
             
-            if (currentMode !== 'test' && characters.length > 0 && teamsInPlay.length > 0 && activeTeams.length <= 1) {
+            // 自定义模式默认是沙盒（不自动结算），勾选「自动结算」后与其他模式一致
+            if ((currentMode !== 'asym' || asymAutoEnd) && characters.length > 0 && teamsInPlay.length > 0 && activeTeams.length <= 1) {
                 if (activeTeams.length === 0) {
                     endDraw();
                 } else {

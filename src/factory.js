@@ -28,6 +28,7 @@
             SHINIAN_CONTINUE: ShiNianContinue,
             WAHAHA: WaHaHa,
             SHIWANG: ShiWang,
+            ROACHKING: RoachKing,
             BANCAO: BanCao,
             ERSHI: ErShi,
             LIUCHUANCHUAN: LiuChuanChuan,
@@ -332,6 +333,8 @@
         // 双生组合按 1 个槽位计：两名成员各算 0.5。
         // 尼格军团同样按 1 个角色计：同一 legionId 的所有士兵合计只算 1 个槽位，
         // 每名士兵按 1/军团人数 计入人数与攻击，避免「1 人 vs 1 军团」被当成 1v3 而加额外攻击增益。
+        // 血量按军团满编 10 名士兵计（当前只先上 3 名，之后持续补兵），
+        // 否则军团会被严重低估：1 人 vs「尼格 + 1 人」只能拿到 1.3 倍血量补偿。
         function collectTeamPowerStats() {
             const stats = {};
             const legionSizes = new Map();
@@ -346,12 +349,13 @@
                 const baseHp = (unit._baseMaxHp && unit._baseMaxHp > 0) ? unit._baseMaxHp : unit.maxHp;
                 if (!Number.isFinite(baseHp) || baseHp <= 0) continue;
                 let weight = isTwinComboUnit(unit) ? 0.5 : 1;
-                if (unit.legionId != null) {
+                const isLegion = unit.legionId != null;
+                if (isLegion) {
                     weight = 1 / Math.max(1, legionSizes.get(unit.legionId) || 1);
                 }
                 const s = stats[unit.team] || (stats[unit.team] = { count: 0, hp: 0, atk: 0 });
                 s.count += weight;
-                s.hp += baseHp;
+                s.hp += isLegion ? baseHp * 10 * weight : baseHp;
                 s.atk += weight * ((Number.isFinite(unit.attackMultiplier) && unit.attackMultiplier > 0)
                     ? unit.attackMultiplier : 1);
             }
@@ -378,11 +382,13 @@
             const weak = stats[weakTeam];
             const strong = stats[strongTeam];
             const hp = weak.hp > 0 ? strong.hp / weak.hp : 1;
-            const atk = weak.atk > 0 ? strong.atk / weak.atk : 1;
+            // 攻击倍率按人数差的 0.85 次方补偿（接近等额但不完全线性），
+            // 上限 4.0 倍，保证 1v4 / 1v5 仍能正常吃到补偿，只压制极端人数差。
+            const atk = weak.atk > 0 ? Math.pow(strong.atk / weak.atk, 0.85) : 1;
             return {
                 side: weakTeam,
                 hp: Number.isFinite(hp) ? Math.max(1, hp) : 1,
-                atk: Number.isFinite(atk) ? Math.max(1, atk) : 1
+                atk: Number.isFinite(atk) ? Math.min(4, Math.max(1, atk)) : 1
             };
         }
         

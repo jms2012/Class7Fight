@@ -650,3 +650,53 @@
             line-height: 1.5;
             white-space: pre-wrap;
         }
+
+        /* 图鉴内嵌演示：只保留画布，隐藏一切对局界面 */
+        body.demo-mode {
+            padding: 0;
+            background: #fff;
+            overflow: hidden;
+            justify-content: center;
+        }
+        body.demo-mode h1,
+        body.demo-mode .mode-bar,
+        body.demo-mode .left-panel,
+        body.demo-mode .right-panel,
+        body.demo-mode .game-controls,
+        body.demo-mode .game-over-overlay,
+        body.demo-mode .tournament-overlay,
+        body.demo-mode .test-panel {
+            display: none !important;
+        }
+        body.demo-mode .main-layout {
+            display: block;
+            margin: 0;
+            padding: 0;
+        }
+        body.demo-mode .game-area {
+            gap: 0;
+        }
+        body.demo-mode .game-container {
+            padding: 0;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            border-radius: 0;
+        }
+        body.demo-mode #gameCanvas {
+            display: block;
+        }
+        .demo-badge {
+            position: fixed;
+            left: 8px;
+            bottom: 8px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(19, 42, 96, 0.78);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            pointer-events: none;
+            z-index: 10;
+        }

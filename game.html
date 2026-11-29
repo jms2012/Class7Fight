@@ -17,7 +17,6 @@
         <button class="mode-btn" data-mode="brawl" onclick="setMode('brawl')">大乱斗</button>
         <button class="mode-btn" data-mode="straight" onclick="setMode('straight')">顺子挑战</button>
         <button class="mode-btn" data-mode="asym" onclick="setMode('asym')">自定义</button>
-        <button class="mode-btn" data-mode="test" onclick="setMode('test')">测试模式</button>
         <button class="mode-btn" data-mode="tournament" onclick="setMode('tournament')">淘汰赛</button>
     </div>
     
@@ -33,17 +32,11 @@
                         <input type="number" id="asymBlueCount" min="1" max="8" value="2">
                     </label>
                     <label class="asym-balance">
-                        <input type="checkbox" id="asymBalance" checked> 非对称配平（总血量 / 攻击倍率）
+                        <input type="checkbox" id="asymBalance" checked> 非对称配平（血量全额 / 攻击部分补偿）
                     </label>
-                </div>
-                <div class="asym-controls" id="testControls">
-                    <label>红方人数
-                        <input type="number" id="testRedCount" min="1" max="3" value="3">
+                    <label class="asym-balance">
+                        <input type="checkbox" id="asymAutoEnd"> 自动结算（分出胜负后弹出结算）
                     </label>
-                    <label>蓝方人数
-                        <input type="number" id="testBlueCount" min="1" max="3" value="3">
-                    </label>
-                    <div class="roster-hint" style="text-align:left;">开局后右侧面板可自由增删单位、改数值、暂停单步</div>
                 </div>
                 <div class="asym-controls" id="ffaControls">
                     <label>每方人数
@@ -217,7 +210,7 @@
     
     <div class="test-panel" id="testPanel">
         <div class="test-panel-head">
-            <span>测试模式</span>
+            <span>自定义 · 调试面板</span>
             <button class="test-btn" onclick="toggleTestPanel()">关闭</button>
         </div>
 
@@ -311,6 +304,7 @@
     </div>
     
     <script src="src/data/codex.js"></script>
+    <script src="src/data/demo-scenarios.js"></script>
     <script src="src/core.js"></script>
     <script src="src/characters.js"></script>
     <script src="src/render.js"></script>
@@ -320,5 +314,6 @@
     <script src="src/loop.js"></script>
     <script src="src/factory.js"></script>
     <script src="src/setup.js"></script>
+    <script src="src/demo.js"></script>
 </body>
 </html>
