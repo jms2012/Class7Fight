@@ -1,0 +1,244 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    background: #4169E1;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: #333;
+    padding: 24px 20px 40px;
+}
+
+.page {
+    width: 100%;
+    max-width: 1100px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.hero {
+    background: rgba(255, 255, 255, 0.85);
+    border-radius: 14px;
+    padding: 36px 24px 30px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+
+.hero h1 {
+    color: #e74c3c;
+    font-size: 42px;
+    letter-spacing: 3px;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    color: #5b6b82;
+    font-size: 15px;
+}
+
+.hero-stats {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 20px 0 22px;
+}
+
+.hero-stats span {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #eef3fb;
+    color: #5b6b82;
+    font-size: 13px;
+}
+
+.hero-stats b {
+    color: #e74c3c;
+}
+
+.actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.btn {
+    display: inline-block;
+    padding: 11px 38px;
+    font-size: 16px;
+    font-weight: bold;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: all 0.25s;
+}
+
+.btn.primary {
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+    color: #fff;
+}
+
+.btn.secondary {
+    background: linear-gradient(135deg, #5dade2, #2e86c1);
+    color: #fff;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.25);
+}
+
+.panel {
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 12px;
+    padding: 18px 20px 20px;
+}
+
+.panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.panel-head h2 {
+    color: #e74c3c;
+    font-size: 20px;
+}
+
+.hint {
+    color: #7f8c8d;
+    font-size: 12px;
+}
+
+.hint b {
+    color: #e74c3c;
+}
+
+.mode-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+}
+
+.mode-card {
+    position: relative;
+    padding: 12px 14px 12px 44px;
+    background: #f5f7fa;
+    border: 1px solid #d8dee9;
+    border-radius: 8px;
+    transition: all 0.15s;
+}
+
+.mode-card:hover {
+    background: #eef3fb;
+    transform: translateY(-1px);
+}
+
+.mode-index {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    width: 22px;
+    height: 22px;
+    line-height: 22px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+    color: #fff;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.mode-name {
+    font-size: 14px;
+    font-weight: bold;
+    color: #333;
+}
+
+.mode-desc {
+    margin-top: 4px;
+    font-size: 12px;
+    color: #7f8c8d;
+}
+
+.role-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 10px;
+}
+
+.role-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: #f5f7fa;
+    border: 1px solid #d8dee9;
+    border-left: 4px solid #7f8c8d;
+    border-radius: 8px;
+}
+
+.role-icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.role-name {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.role-tag {
+    font-size: 11px;
+    color: #7f8c8d;
+    margin-top: 2px;
+}
+
+.more-link {
+    display: inline-block;
+    margin-top: 14px;
+    color: #2e86c1;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.more-link:hover {
+    text-decoration: underline;
+}
+
+.promo-video {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+    background: #000;
+    display: block;
+}
+
+.page-footer {
+    text-align: center;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 12px;
+    padding-top: 4px;
+}
+
+@media (max-width: 640px) {
+    body { padding: 14px 12px 28px; }
+    .hero { padding: 26px 16px 22px; }
+    .hero h1 { font-size: 30px; letter-spacing: 1px; }
+    .btn { padding: 10px 26px; font-size: 14px; }
+    .panel { padding: 14px; }
+    .mode-grid { grid-template-columns: 1fr; }
+    .role-grid { grid-template-columns: 1fr 1fr; }
+}

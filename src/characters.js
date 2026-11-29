@@ -1103,7 +1103,7 @@
                 this.maxRoaches = 4;
 
                 // 低血闪避
-                this.invulnUntil = 0;
+                this.dodgeDash = null;
                 this.nextDodgeRollTime = 0;
                 this.dodgeBuffUntil = 0;
 
@@ -1125,9 +1125,13 @@
                 this.updateEggs(allChars, floatTexts);
                 this.dropEgg();
                 this.target = findNearestEnemy(this, allChars);
-                this.checkCollision(allChars);
+                if (this.dodgeDash) {
+                    this.advanceDodgeDash();
+                } else {
+                    this.checkCollision(allChars);
+                    this.move();
+                }
                 this.attack(allChars, projList);
-                this.move();
             }
 
             roachCount() {
@@ -1347,8 +1351,17 @@
 
             tryDodge(floatTexts) {
                 const spot = this.pickSafeDirection();
-                this.x = spot.x;
-                this.y = spot.y;
+                const dx = spot.x - this.x;
+                const dy = spot.y - this.y;
+                const dist = Math.hypot(dx, dy);
+                // 冲刺而非瞬移：0.18 秒内滑到安全点，期间不是无敌，仍会被其他弹幕命中
+                if (dist > 1) {
+                    this.dodgeDash = {
+                        fromX: this.x, fromY: this.y,
+                        toX: spot.x, toY: spot.y,
+                        elapsed: 0, duration: 180
+                    };
+                }
                 if (floatTexts) {
                     floatTexts.push({
                         x: this.x, y: this.y - this.radius - 18, text: '闪避',
@@ -1360,16 +1373,21 @@
                 return true;
             }
 
+            advanceDodgeDash() {
+                const dash = this.dodgeDash;
+                dash.elapsed += gameSpeed * deltaTime * 1000;
+                const t = Math.min(1, dash.elapsed / dash.duration);
+                this.x = dash.fromX + (dash.toX - dash.fromX) * t;
+                this.y = dash.fromY + (dash.toY - dash.fromY) * t;
+                clampToBounds(this);
+                if (t >= 1) this.dodgeDash = null;
+            }
+
             takeDamage(damage, attacker, floatTexts) {
                 if (this.timeFieldEffect > 0) damage = damage * 1.5;
                 if (this.damageReduction > 0) damage = damage * 0.9;
 
                 const now = battleNow();
-
-                // 无敌帧（闪避后的极短窗口）
-                if (damage > 0 && this.hp > 0 && now < this.invulnUntil) {
-                    return { killed: false, damage: 0 };
-                }
 
                 // 低血闪避：只对单次 ≥15 的直接伤害判定，粉笔灰/流血等持续小跳伤无法触发
                 if (damage >= 15 && this.hp > 0 && now >= this.nextDodgeRollTime) {
@@ -1377,7 +1395,6 @@
                     const chance = Math.min(0.62, 0.12 + 0.48 * Math.pow(Math.max(0, missing), 1.5));
                     if (rng() < chance) {
                         this.tryDodge(floatTexts);
-                        this.invulnUntil = now + 180 / gameSpeed;
                         this.nextDodgeRollTime = now + 2500 / gameSpeed;
                         this.dodgeBuffUntil = now + 2000 / gameSpeed;
                         return { killed: false, damage: 0 };

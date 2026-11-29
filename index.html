@@ -1,138 +1,108 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
-  <meta name="theme-color" content="#07111f" />
-  <title>猎7班大乱斗 | 线上对战页</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg-1: #07111f;
-      --bg-2: #17233b;
-      --panel: rgba(15, 23, 42, 0.8);
-      --panel-strong: rgba(15, 23, 42, 0.92);
-      --text: #f8fafc;
-      --muted: #cbd5e1;
-      --accent: #f97316;
-      --accent-2: #38bdf8;
-      --border: rgba(255, 255, 255, 0.16);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: "Segoe UI", Arial, sans-serif;
-      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.25), transparent 35%), linear-gradient(135deg, var(--bg-1), var(--bg-2));
-      color: var(--text);
-      padding: 24px;
-    }
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      background: linear-gradient(120deg, rgba(249,115,22,0.12), transparent 35%, rgba(56,189,248,0.16));
-      pointer-events: none;
-    }
-    main { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; display: grid; gap: 20px; }
-    .site-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 14px; background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); border: 1px solid var(--border); }
-    .site-title { font-size: 1rem; font-weight: 800; letter-spacing: 0.04em; }
-    .site-nav { display: flex; flex-wrap: wrap; gap: 10px; }
-    .site-nav a { color: var(--text); text-decoration: none; padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); }
-    .hero { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px; padding: 32px; border-radius: 28px; background: var(--panel); border: 1px solid var(--border); box-shadow: 0 16px 48px rgba(2, 6, 23, 0.35); backdrop-filter: blur(10px); }
-    .badge { display: inline-block; padding: 7px 12px; border-radius: 999px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; background: rgba(249, 115, 22, 0.2); color: #fdba74; margin-bottom: 14px; }
-    h1 { font-size: clamp(2rem, 3.6vw, 3.2rem); margin: 0 0 12px; line-height: 1.1; }
-    .hero p { font-size: 1rem; line-height: 1.7; color: var(--muted); margin: 0 0 20px; max-width: 620px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
-    .btn { display: inline-flex; justify-content: center; align-items: center; padding: 12px 18px; border-radius: 999px; font-weight: 700; text-decoration: none; transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: pointer; }
-    .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2); }
-    .btn-primary { color: white; background: linear-gradient(135deg, var(--accent), #ef4444); }
-    .btn-secondary { color: var(--text); background: rgba(255, 255, 255, 0.1); border: 1px solid var(--border); }
-    .intro-note { margin: 0 0 16px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.1); color: #fef3c7; font-size: 0.95rem; line-height: 1.6; }
-    .highlights { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 0; list-style: none; }
-    .highlights li { padding: 8px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: var(--muted); font-size: 0.94rem; }
-    .preview-card { padding: 18px; border-radius: 24px; background: linear-gradient(135deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04)); border: 1px solid var(--border); display: grid; gap: 14px; }
-    .preview-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 0.95rem; }
-    .preview-screen { background: linear-gradient(180deg, #f8fafc, #e2e8f0); border-radius: 18px; padding: 16px; color: #0f172a; min-height: 260px; display: grid; gap: 10px; }
-    .preview-hud { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
-    .preview-stage { border-radius: 12px; background: linear-gradient(180deg, #dbeafe, #bfdbfe); min-height: 160px; border: 2px solid #94a3b8; position: relative; overflow: hidden; }
-    .preview-stage::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 48%, rgba(255,255,255,0.25) 50%, transparent 52%); background-size: 30px 100%; opacity: 0.35; }
-    .preview-char { position: absolute; width: 28px; height: 28px; border-radius: 6px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16); }
-    .preview-char.red { left: 24%; top: 42%; background: #ef4444; }
-    .preview-char.blue { right: 24%; top: 42%; background: #38bdf8; }
-    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-    .card { padding: 20px; border-radius: 20px; background: var(--panel-strong); border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(2, 6, 23, 0.2); }
-    .card h2 { margin: 0 0 8px; font-size: 1.05rem; }
-    .card p { margin: 0; color: var(--muted); line-height: 1.65; font-size: 0.95rem; }
-    footer { color: var(--muted); text-align: center; font-size: 0.9rem; padding-bottom: 8px; }
-    @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猎7班大乱斗 · 主页</title>
+    <link rel="stylesheet" href="src/styles/home.css">
 </head>
 <body>
-  <main>
-    <header class="site-header">
-      <div class="site-title">猎7班大乱斗</div>
-      <nav class="site-nav">
-        <a href="./index.html">首页</a>
-        <a href="./gallery.html">角色图鉴</a>
-        <a href="./game.html">主游戏</a>
-      </nav>
-    </header>
+    <main class="page">
+        <section class="hero">
+            <h1>猎7班大乱斗</h1>
+            <p class="subtitle">自动对战 · 多模式 · 每个角色都有独立技能</p>
+            <div class="hero-stats">
+                <span><b id="roleCount">--</b> 名角色</span>
+                <span><b>8</b> 种模式</span>
+                <span>自动战斗，无需操作</span>
+            </div>
+            <div class="actions">
+                <a class="btn primary" href="game.html">开始对战</a>
+                <a class="btn secondary" href="图鉴.html">角色图鉴</a>
+            </div>
+        </section>
 
-    <section class="hero">
-      <div>
-        <div class="badge">班级 IP 线上乱斗</div>
-        <h1>猎7班大乱斗：一场带技能机制的对战重构。</h1>
-        <p>这里是猎7班同学一起制作的“班级大乱斗”主站。当前版本已经将角色技能、数值机制、自动测试和排行榜系统整合进网页中，并加入“传承·Liberty”新形态，点击“进入主游戏”即可直接体验。</p>
-        <div class="actions">
-          <a class="btn btn-primary" href="./game.html">进入主游戏</a>
-          <a class="btn btn-secondary" href="./图鉴.html">查看角色图鉴</a>
-        </div>
-        <p class="intro-note">本次更新覆盖了角色图鉴、技能机制说明、主游戏入口、部署配置，“传承·Liberty”死亡继承形态，20 / 刘川川独立出场的 1000 血加强，双生·子涵与流亡·孢子涵的孢子领域拖延机制，非对称战斗按总血量 / 攻击倍率自动配平，以及默认 1.5x 倍速与动态人数上限的淘汰赛，适合展示给同学、老师和观众查看。</p>
-        <ul class="highlights">
-          <li>30位可选角色</li>
-          <li>包含激光、投掷、爪击、冲撞、飞越砸击、时间脉冲、分裂体、成长型输出、周期红温技能、死亡继承型召唤与孢子领域拖延</li>
-          <li>默认 1.5x 播放倍速，淘汰赛人数上限随可选角色数量动态调整</li>
-          <li>支持自动测试与胜率排行榜</li>
-        </ul>
-      </div>
-      <div class="preview-card">
-        <div class="preview-top">
-          <span>实时预览</span>
-          <span>v2.1</span>
-        </div>
-        <div class="preview-screen">
-          <div class="preview-hud">
-            <span>战场：班级主舞台</span>
-            <span>READY</span>
-          </div>
-          <div class="preview-stage">
-            <div class="preview-char red"></div>
-            <div class="preview-char blue"></div>
-          </div>
-          <div>红方与蓝方同时冲入场景，爆发点与操作节奏都非常明显。</div>
-        </div>
-      </div>
-    </section>
+        <section class="panel">
+            <div class="panel-head">
+                <h2>玩法模式</h2>
+                <span class="hint">从单挑到混战</span>
+            </div>
+            <div class="mode-grid" id="modeGrid"></div>
+        </section>
 
-    <section class="grid">
-      <article class="card">
-        <h2>技能与数值一体化</h2>
-        <p>图鉴页展示了每个角色的技能名称、机制触发条件、攻击方式和关键数值，方便你从设计层面理解角色定位。</p>
-      </article>
-      <article class="card">
-        <h2>主游戏可直接体验</h2>
-        <p>主游戏页包含角色选择、战斗界面、战斗速度调节、实时血量显示、排行榜与自动测试入口。</p>
-      </article>
-      <article class="card">
-        <h2>持续扩展中</h2>
-        <p>后续可以继续加入新角色、新机制和更完整的战斗 UI，让这个项目逐步演化成更像正式作品的网页对战项目。</p>
-      </article>
-    </section>
-  </main>
-  <footer>© 2026 猎7班大乱斗 · 由班级同学共同创作</footer>
+        <section class="panel">
+            <div class="panel-head">
+                <h2>角色阵容</h2>
+                <span class="hint">共 <b id="roleCountInline">--</b> 名，技能各不相同</span>
+            </div>
+            <div class="role-grid" id="roleGrid"></div>
+            <a class="more-link" href="图鉴.html">查看完整图鉴 →</a>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>宣传片</h2>
+                <span class="hint">约 1 分 40 秒</span>
+            </div>
+            <video class="promo-video" controls preload="metadata" playsinline src="promo/猎7班大乱斗_宣传片.mp4"></video>
+        </section>
+
+        <footer class="page-footer">猎7班大乱斗 · 自动对战模拟</footer>
+    </main>
+
+    <script src="src/data/codex.js"></script>
+    <script>
+        const MODES = [
+            { name: '经典 1v1', desc: '一对一单挑，标准配平' },
+            { name: '2v2 队伍战', desc: '双人配合，共享队伍血量' },
+            { name: '4 方混战', desc: '红蓝绿黄四方同场' },
+            { name: '无限尼格', desc: '无限出兵，尽可能存活' },
+            { name: '大乱斗', desc: '2–8 人各自为战' },
+            { name: '顺子挑战', desc: '挑战固定的顺子五人组' },
+            { name: '自定义', desc: '任意人数，可开调试面板' },
+            { name: '淘汰赛', desc: '多轮对阵，决出冠军' }
+        ];
+
+        const TONE_COLORS = {
+            red: '#e74c3c',
+            blue: '#3498db',
+            green: '#27ae60',
+            purple: '#9b59b6',
+            orange: '#e67e22'
+        };
+
+        function renderModes() {
+            const grid = document.getElementById('modeGrid');
+            grid.innerHTML = MODES.map(function (mode, index) {
+                return '<div class="mode-card">'
+                    + '<span class="mode-index">' + (index + 1) + '</span>'
+                    + '<div class="mode-name">' + mode.name + '</div>'
+                    + '<div class="mode-desc">' + mode.desc + '</div>'
+                    + '</div>';
+            }).join('');
+        }
+
+        function renderRoles() {
+            const entries = (typeof CODEX_ENTRIES !== 'undefined' && Array.isArray(CODEX_ENTRIES)) ? CODEX_ENTRIES : [];
+            const count = entries.length || 0;
+            document.getElementById('roleCount').textContent = count || '--';
+            document.getElementById('roleCountInline').textContent = count || '--';
+
+            const grid = document.getElementById('roleGrid');
+            grid.innerHTML = entries.slice(0, 12).map(function (entry) {
+                const color = TONE_COLORS[entry.tone] || '#7f8c8d';
+                return '<div class="role-card" style="border-left-color:' + color + '">'
+                    + '<span class="role-icon" style="background:' + color + '">' + (entry.icon || '?') + '</span>'
+                    + '<div class="role-info">'
+                    + '<div class="role-name">' + entry.name + '</div>'
+                    + '<div class="role-tag">' + (entry.role || '') + '</div>'
+                    + '</div>'
+                    + '</div>';
+            }).join('');
+        }
+
+        renderModes();
+        renderRoles();
+    </script>
 </body>
 </html>
