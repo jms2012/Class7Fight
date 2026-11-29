@@ -194,7 +194,7 @@
                         alert('请为所有槽位选择角色');
                         return;
                     }
-                    if (currentMode !== 'asym' && roles.some((key, index) => roles.indexOf(key) !== index)) {
+                    if ((currentMode !== 'asym' || !asymAllowDup) && roles.some((key, index) => roles.indexOf(key) !== index)) {
                         alert('同一方不能选择相同角色');
                         return;
                     }
@@ -235,6 +235,7 @@
                 brawlPlayerCount: brawlPlayerCount,
                 straightPlayerCount: straightPlayerCount,
                 asymBalanceEnabled: !!asymBalanceEnabled,
+                asymAllowDup: !!asymAllowDup,
                 asymAutoEnd: !!asymAutoEnd,
                 playbackSpeed: playbackSpeed
             };
@@ -282,6 +283,7 @@
             brawlPlayerCount = clampInt(r.brawlPlayerCount, 2, 8, 4);
             straightPlayerCount = clampInt(r.straightPlayerCount, 1, 3, 2);
             asymBalanceEnabled = r.asymBalanceEnabled !== false;
+            asymAllowDup = r.asymAllowDup !== false;
             asymAutoEnd = r.asymAutoEnd === true;
             playbackSpeed = clampFloat(r.playbackSpeed, 0.2, 10, 1.5);
             matchSeed = r.seed >>> 0;
@@ -296,6 +298,8 @@
             setControlValue('asymBlueCount', asymTeamSize.blue);
             const autoEndEl = document.getElementById('asymAutoEnd');
             if (autoEndEl) autoEndEl.checked = asymAutoEnd;
+            const allowDupEl = document.getElementById('asymAllowDup');
+            if (allowDupEl) allowDupEl.checked = asymAllowDup;
             setControlValue('ffaCount', ffaTeamSize);
             setControlValue('nigePlayerCount', nigeTeamSize);
             setControlValue('brawlPlayerCount', brawlPlayerCount);

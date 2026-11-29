@@ -1104,7 +1104,6 @@
 
                 // 低血闪避
                 this.dodgeDash = null;
-                this.nextDodgeRollTime = 0;
                 this.dodgeBuffUntil = 0;
 
                 this.lastCollisionTime = battleNow();
@@ -1389,17 +1388,16 @@
 
                 const now = battleNow();
 
-                // 低血闪避：只对单次 ≥15 的直接伤害判定，粉笔灰/流血等持续小跳伤无法触发
-                if (damage >= 15 && this.hp > 0 && now >= this.nextDodgeRollTime) {
+                // 低血闪避：只对单次 ≥15 的直接伤害判定，粉笔灰/流血等持续小跳伤无法触发；
+                // 不设内置冷却，每次受击都独立判定
+                if (damage >= 15 && this.hp > 0) {
                     const missing = 1 - Math.max(0, this.hp) / this.maxHp;
                     const chance = Math.min(0.62, 0.12 + 0.48 * Math.pow(Math.max(0, missing), 1.5));
                     if (rng() < chance) {
                         this.tryDodge(floatTexts);
-                        this.nextDodgeRollTime = now + 2500 / gameSpeed;
                         this.dodgeBuffUntil = now + 2000 / gameSpeed;
                         return { killed: false, damage: 0 };
                     }
-                    this.nextDodgeRollTime = now + 900 / gameSpeed;
                 }
 
                 this.hp -= damage;

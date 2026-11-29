@@ -111,6 +111,8 @@
         // 顺子挑战固定敌方阵容
         const STRAIGHT_TEAM_TYPES = ['ERSHI', 'TANGSHUI', 'HEIDAN', 'BAIDAN', 'LIUCHUANCHUAN'];
         let asymBalanceEnabled = true;
+        // 自定义模式是否允许同队重复选同一角色
+        let asymAllowDup = true;
         // 自定义模式默认是沙盒（不自动结算），勾选后分出胜负时正常弹出结算
         let asymAutoEnd = false;
         let activeSlot = { team: 'red', index: 0 };
@@ -789,8 +791,9 @@
             }
             
             // 同队不可重复：若该角色已在同队其他槽位，则两个槽位互换
-            // 大乱斗每人独立成队、自定义模式允许重复，均不做互换
-            const otherIndex = (team === 'brawl' || currentMode === 'asym')
+            // 大乱斗每人独立成队；自定义模式勾选「允许同队重复」时也不做互换
+            const allowDup = team === 'brawl' || (currentMode === 'asym' && asymAllowDup);
+            const otherIndex = allowDup
                 ? -1
                 : slots.findIndex((key, index) => index < slotCount && index !== slotIndex && key === roleKey);
             if (otherIndex !== -1) {
@@ -801,14 +804,14 @@
         }
         
         // 随机配队：按当前模式所有可见队伍与槽位数，为每队独立随机分配角色。
-        // 同队内不重复（大乱斗 / 自定义模式允许重复），跨队不走去重，允许同一角色分属两队。
+        // 同队内不重复（大乱斗 / 自定义允许重复时除外），跨队不走去重，允许同一角色分属两队。
         // 使用 Math.random 而非战斗种子 rng，纯 UI 便利操作，不影响对局可复现性。
         function randomizeTeams() {
             const teams = getVisibleTeams().filter(team => getTeamSlotCount(team) > 0);
             const pool = ROLE_LIST.map(role => role.key);
             for (const team of teams) {
                 const count = getTeamSlotCount(team);
-                const allowDup = (team === 'brawl' || currentMode === 'asym');
+                const allowDup = team === 'brawl' || (currentMode === 'asym' && asymAllowDup);
                 const slots = selectionState[team] || (selectionState[team] = []);
                 if (allowDup) {
                     for (let i = 0; i < count; i++) {
@@ -945,6 +948,11 @@
         
         document.getElementById('asymAutoEnd').addEventListener('change', function(e) {
             asymAutoEnd = e.target.checked;
+        });
+        
+        document.getElementById('asymAllowDup').addEventListener('change', function(e) {
+            asymAllowDup = e.target.checked;
+            renderRoster();
         });
         
         function distance(x1, y1, x2, y2) {
