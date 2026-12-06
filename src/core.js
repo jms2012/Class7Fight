@@ -180,7 +180,7 @@
         const ROLE_NAME_MAP = Object.fromEntries(ROLE_LIST.map(role => [role.key, role.name]));
         // 开发者模式：双生组合、班草（暂时下架）与测试单位只在解锁后可见
         const DEV_MODE_PASSWORD = '203699';
-        const DEV_ONLY_ROLE_KEYS = new Set(['SHUANGSHENG', 'SHUANGSHINIAN', 'SHUANGSHIZIHAN', 'BANCAO']);
+        const DEV_ONLY_ROLE_KEYS = new Set(['SHUANGSHENG', 'SHUANGSHINIAN', 'SHUANGSHIZIHAN', 'BANCAO', 'NIGE']);
         const NORMAL_ROLE_LIST = ROLE_LIST.filter(role => !DEV_ONLY_ROLE_KEYS.has(role.key));
         const DEV_ROLE_LIST = ROLE_LIST.filter(role => DEV_ONLY_ROLE_KEYS.has(role.key)).concat([
             { key: 'TEST', name: '测试单位', categories: ['特殊'] }

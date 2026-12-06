@@ -3735,7 +3735,7 @@
 
                 this.target = null;
                 this.lastAttackTime = battleNow();
-                this.attackInterval = 2500;        // 冲撞间隔 2.5 游戏秒
+                this.attackInterval = 3500;        // 冲撞间隔 3.5 游戏秒
                 this.chargeDamage = 30;            // 冲撞直接伤害
                 this.chargeDuration = 600;         // 单次冲撞持续 0.6 游戏秒
                 this.isCharging = false;
