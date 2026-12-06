@@ -170,10 +170,18 @@
                 // 保持 silentSimulation=true，避免分片间隙 rAF 与模拟双跑
                 characters = []; projectiles = []; floatingTexts = [];
                 setRankingHint(`正在后台模拟 ${st.index} / ${st.queue.length} 局…`);
-                setTimeout(runAutoTestChunk, 0);
+                scheduleAutoTestChunk();
                 return;
             }
             finishAutoTest(null);
+        }
+
+        // 分片调度：前台用 setTimeout；后台交给 Worker ticker，避免被节流到约 1 秒一次
+        function scheduleAutoTestChunk() {
+            const st = autoTestState;
+            if (!st || st.done) return;
+            if (document.hidden && hasBackgroundTicker()) return;
+            setTimeout(runAutoTestChunk, 0);
         }
 
         function finishAutoTest(failed) {
