@@ -5034,7 +5034,7 @@
                 const target = enemies[Math.floor(rng() * enemies.length)];
                 this.target = target;
                 
-                const damage = 40 * (1 + this.fitnessStack * this.fitnessBonus);
+                const damage = 32 * (1 + this.fitnessStack * this.fitnessBonus);
                 
                 const angle = Math.atan2(target.y - this.y, target.x - this.x);
                 const speed = 4;

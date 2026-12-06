@@ -159,19 +159,19 @@
                 const mao = new MaoNai(x, y - 30, color, team, characters.length);
                 mao.hp = 500;
                 mao.maxHp = 500;
-                // 双生形态伤害为本体的 3/4：爪击 40 → 30
-                mao.baseClawDamage = 30;
+                // 双生形态伤害为本体的 2/3：爪击 40 → 27
+                mao.baseClawDamage = 27;
                 mao.isShuangshengUnit = true;
                 mao.damageGroup = 'SHUANGSHENG';
                 characters.push(mao);
                 created.push(mao);
                 
                 const liu = new LiuChuanChuan(x, y + 30, color, team, characters.length);
-                // 双生羁绊沿用旧血量；伤害为本体的 3/4：基础 45 → 34、红温 90 → 68
+                // 双生羁绊沿用旧血量；伤害为本体的 2/3：基础 45 → 30、红温 90 → 60
                 liu.hp = 500;
                 liu.maxHp = 500;
-                liu.baseAttack = 34;
-                liu.redHotDamage = 68;
+                liu.baseAttack = 30;
+                liu.redHotDamage = 60;
                 liu.isShuangshengUnit = true;
                 liu.damageGroup = 'SHUANGSHENG';
                 characters.push(liu);
