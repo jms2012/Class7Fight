@@ -1,0 +1,5 @@
+# 使用 DOMAIN 环境变量指定域名；未设置时回退 localhost（内部自签）
+{$DOMAIN:localhost} {
+	encode zstd gzip
+	reverse_proxy app:8787
+}

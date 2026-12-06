@@ -44,6 +44,48 @@
         function toggleTestPanel() {
             setTestPanelOpen(!testPanelOpen);
         }
+
+        // 调试面板支持拖动：按住标题栏移动，自动限制在可视区域内
+        (function initTestPanelDrag() {
+            const panel = document.getElementById('testPanel');
+            if (!panel) return;
+            const head = panel.querySelector('.test-panel-head');
+            if (!head) return;
+            head.style.cursor = 'move';
+            head.style.userSelect = 'none';
+
+            let dragging = false;
+            let startX = 0, startY = 0, startLeft = 0, startTop = 0;
+
+            head.addEventListener('pointerdown', function (e) {
+                if (e.target.closest('button')) return;   // 关闭按钮保持可点
+                const rect = panel.getBoundingClientRect();
+                panel.style.left = rect.left + 'px';
+                panel.style.top = rect.top + 'px';
+                panel.style.right = 'auto';
+                dragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                startLeft = rect.left;
+                startTop = rect.top;
+                head.setPointerCapture(e.pointerId);
+                e.preventDefault();
+            });
+
+            head.addEventListener('pointermove', function (e) {
+                if (!dragging) return;
+                const maxLeft = Math.max(0, window.innerWidth - panel.offsetWidth);
+                const maxTop = Math.max(0, window.innerHeight - 44);
+                const left = Math.max(0, Math.min(maxLeft, startLeft + (e.clientX - startX)));
+                const top = Math.max(0, Math.min(maxTop, startTop + (e.clientY - startY)));
+                panel.style.left = left + 'px';
+                panel.style.top = top + 'px';
+            });
+
+            function endDrag() { dragging = false; }
+            head.addEventListener('pointerup', endDrag);
+            head.addEventListener('pointercancel', endDrag);
+        })();
         
         function testSyncGlobals() {
             const pauseBtn = document.getElementById('testPauseBtn');

@@ -63,13 +63,15 @@ const DEMO_SCENARIOS = {
         skills: [
             {
                 id: 'claw', label: '扇形爪击', holdDistance: 80,
-                ready: ['lastAttackTime'],
-                quiet: ['lastSmallDashTime']
-            },
+                ready: ['lastAttackTime']
+            }
+        ]
+    },
+    MAONAI_FIST: {
+        skills: [
             {
-                id: 'dash', label: '小突进', holdDistance: 170,
-                quiet: ['lastAttackTime'],
-                ready: ['lastSmallDashTime']
+                id: 'fist', label: '猫猫拳', holdDistance: 80,
+                ready: ['lastFistTime']
             }
         ]
     },
@@ -183,9 +185,134 @@ const DEMO_SCENARIOS = {
                     unit.eggDropInterval = 1200;
                     unit.eggLife = 4;
                     unit.maxEggs = 3;
-                    unit.maxRoaches = 4;
                 }
             }
+        ]
+    },
+    // ===== 以下为补齐图鉴演示：每名角色至少有一个可点的技能演示 =====
+    HEIDAN: {
+        skills: [
+            { id: 'charge', label: '冲撞', holdDistance: 120, ready: ['lastAttackTime'] }
+        ]
+    },
+    SHINIAN: {
+        skills: [
+            { id: 'attack', label: '记忆攻击', holdDistance: 170, ready: ['lastAttackTime'] },
+            { id: 'fragment', label: '记忆碎片', holdDistance: 190, ready: ['lastFragmentTime'] }
+        ]
+    },
+    ERSHI: {
+        skills: [
+            { id: 'slam', label: '独立20', holdDistance: 90, ready: ['lastSlamTime'] }
+        ]
+    },
+    LIUCHUANCHUAN: {
+        skills: [
+            { id: 'attack', label: '脏话弹幕', holdDistance: 170, ready: ['lastAttackTime'] }
+        ]
+    },
+    LIUWANG_BAOZIHAN: {
+        skills: [
+            { id: 'spore', label: '孢子领域', holdDistance: 160, ready: ['lastSporeTime'] }
+        ]
+    },
+    MABA: {
+        skills: [
+            { id: 'split', label: '产子', holdDistance: 180, ready: ['lastSplitTime'] },
+            { id: 'charge', label: '冲撞', holdDistance: 150, ready: ['lastAttackTime'] }
+        ]
+    },
+    HEZIHAN: {
+        skills: [
+            { id: 'attack', label: '连击盒子', holdDistance: 170, ready: ['lastAttackTime'] }
+        ]
+    },
+    DIKE: {
+        skills: [
+            { id: 'type', label: '敲代码', holdDistance: 180, ready: ['lastTypeTime'] }
+        ]
+    },
+    WENSHI: {
+        skills: [
+            { id: 'whistle', label: '吹哨', holdDistance: 170, ready: ['lastWhistleTime'] },
+            { id: 'punish', label: '罚跑', holdDistance: 170, ready: ['lastPunishTime'] }
+        ]
+    },
+    SHIBING: {
+        skills: [
+            { id: 'assault', label: '突击', holdDistance: 120, ready: ['lastAssaultTime'] }
+        ]
+    },
+    NIGE: {
+        skills: [
+            { id: 'attack', label: '军团攻击', holdDistance: 120, ready: ['lastAttackTime'] }
+        ]
+    },
+    MOFANGZHE: {
+        skills: [
+            { id: 'transform', label: '变身', holdDistance: 160, ready: ['lastTransformTime'] }
+        ]
+    },
+    PO9: {
+        skills: [
+            { id: 'attack', label: '磷火攻击', holdDistance: 120, ready: ['lastAttackTime'] }
+        ]
+    },
+    LIBERTY: {
+        skills: [
+            { id: 'borrow', label: '借用攻击', holdDistance: 170, ready: ['lastAttackCastTime'] },
+            { id: 'skill', label: '借用技能', holdDistance: 170, ready: ['lastSkillCastTime'] }
+        ]
+    },
+    LIBERTY_LEGACY: {
+        skills: [
+            { id: 'summon', label: '召唤', holdDistance: 170, ready: ['lastAttackTime'] }
+        ]
+    },
+    TANGSHUI: {
+        skills: [
+            { id: 'attack', label: '糖度挥砍', holdDistance: 100, ready: ['lastAttackTime'] }
+        ]
+    },
+    SHUANGSHINIAN: {
+        skills: [
+            { id: 'fragment', label: '双生十年', holdDistance: 170, ready: ['lastFragmentTime'] }
+        ]
+    },
+    SHUANGSHIZIHAN: {
+        skills: [
+            { id: 'spore', label: '孢子领域', holdDistance: 160, ready: ['lastSporeTime'] }
+        ]
+    },
+    DENGJIE: {
+        skills: [
+            { id: 'attack', label: '阶乘射击', holdDistance: 170, ready: ['lastAttackTime'] }
+        ]
+    },
+    DENGJIEA: {
+        skills: [
+            { id: 'attack', label: '全A+阶乘', holdDistance: 170, ready: ['lastAttackTime'] }
+        ]
+    },
+    CHENZHICHONG: {
+        skills: [
+            { id: 'learn', label: '学习连击', holdDistance: 90, ready: ['lastLearnTime'] }
+        ]
+    },
+    ZIYOU_MABA: {
+        skills: [
+            { id: 'charge', label: '冲撞', holdDistance: 150, ready: ['lastAttackTime'] },
+            { id: 'path', label: '路径引爆', holdDistance: 150, ready: ['lastSkillTime'] }
+        ]
+    },
+    NIGE_HERO: {
+        skills: [
+            { id: 'cycle', label: '军团循环', holdDistance: 120, ready: ['lastAttackTime'] }
+        ]
+    },
+    SHINIAN_CONTINUE: {
+        skills: [
+            { id: 'guard', label: '时光护盾', holdDistance: 170, ready: ['lastGuardTime'] }
         ]
     }
 };

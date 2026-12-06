@@ -1,36 +1,45 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>猎7班大乱斗</title>
-    <link rel="stylesheet" href="src/styles/game.css">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="src/styles/game.css?v=20261206g">
 </head>
 <body>
-    <h1>猎7班大乱斗</h1>
-    
-    <div class="mode-bar">
-        <button class="mode-btn active" data-mode="classic" onclick="setMode('classic')">经典 1v1</button>
-        <button class="mode-btn" data-mode="2v2" onclick="setMode('2v2')">2v2 队伍战</button>
-        <button class="mode-btn" data-mode="ffa" onclick="setMode('ffa')">4 方混战</button>
-        <button class="mode-btn" data-mode="nigeTeam" onclick="setMode('nigeTeam')">无限尼格</button>
-        <button class="mode-btn" data-mode="brawl" onclick="setMode('brawl')">大乱斗</button>
-        <button class="mode-btn" data-mode="straight" onclick="setMode('straight')">顺子挑战</button>
-        <button class="mode-btn" data-mode="asym" onclick="setMode('asym')">自定义</button>
-        <button class="mode-btn" data-mode="tournament" onclick="setMode('tournament')">淘汰赛</button>
-    </div>
-    
-    <div class="main-layout">
-        <div class="left-panel">
+    <header class="top-bar">
+        <h1>猎7班大乱斗<span class="brand-sub">CLASS 7 ARENA</span></h1>
+        <div class="mode-bar">
+            <button class="mode-btn active" data-mode="classic" onclick="setMode('classic')">经典 1v1</button>
+            <button class="mode-btn" data-mode="2v2" onclick="setMode('2v2')">2v2 队伍战</button>
+            <button class="mode-btn" data-mode="ffa" onclick="setMode('ffa')">4 方混战</button>
+            <button class="mode-btn alt" data-mode="nigeTeam" onclick="setMode('nigeTeam')">无限尼格</button>
+            <button class="mode-btn" data-mode="brawl" onclick="setMode('brawl')">大乱斗</button>
+            <button class="mode-btn alt" data-mode="straight" onclick="setMode('straight')">顺子挑战</button>
+            <button class="mode-btn alt" data-mode="asym" onclick="setMode('asym')">自定义</button>
+            <button class="mode-btn alt" data-mode="tournament" onclick="setMode('tournament')">淘汰赛</button>
+            <button class="mode-btn" data-mode="online" onclick="setMode('online')">联机对战</button>
+        </div>
+        <button class="dev-fab" id="devModeBtn" type="button" title="解锁代码内隐藏单位（测试单位 / 班草）">
+            <span class="dot"></span><span class="dev-fab-label">开发者模式</span>
+        </button>
+        <button class="dev-fab test-fab" id="testPanelBtn" type="button" onclick="toggleTestPanel()" style="display:none;">调试面板</button>
+    </header>
+
+    <main class="main-layout">
+        <section class="left-panel">
             <div class="roster-panel">
                 <h3>角色选择</h3>
                 <div class="asym-controls" id="asymControls">
-                    <label>红方人数
-                        <input type="number" id="asymRedCount" min="1" max="8" value="1">
-                    </label>
-                    <label>蓝方人数
-                        <input type="number" id="asymBlueCount" min="1" max="8" value="2">
-                    </label>
+                    <div class="asym-row">
+                        <label>红方人数
+                            <input type="number" id="asymRedCount" min="1" max="8" value="1">
+                        </label>
+                        <label>蓝方人数
+                            <input type="number" id="asymBlueCount" min="1" max="8" value="2">
+                        </label>
+                    </div>
                     <label class="asym-balance">
                         <input type="checkbox" id="asymBalance" checked> 非对称配平（血量全额 / 攻击部分补偿）
                     </label>
@@ -89,116 +98,129 @@
                     </label>
                     <div class="roster-hint" id="tournamentPickHint" style="text-align:left;"></div>
                     <div id="tournamentPlayerList"></div>
-                    <button class="btn" onclick="startTournament()">开始淘汰赛</button>
+                    <button class="btn btn-primary" onclick="startTournament()">开始淘汰赛</button>
                 </div>
+                <div class="asym-controls" id="onlineControls">
+                    <div class="online-status" id="onlineStatus">未连接</div>
+                    <div class="room-mini" id="roomMini" style="display:none;"></div>
+                    <button class="btn btn-primary" id="roomLobbyBtn" type="button" onclick="openRoomLobby()">打开联机大厅</button>
+                    <button class="btn btn-ghost" id="roomLeaveBtn" type="button" onclick="leaveRoom()" style="display:none;">离开房间</button>
+                </div>
+                <div class="room-inline" id="roomInline" style="display:none;"></div>
                 <div class="random-team-row" id="randomTeamRow">
                     <button class="btn" onclick="randomizeTeams()">随机配队</button>
                 </div>
                 <div class="slot-area" id="slotArea"></div>
                 <div class="role-codex" id="roleCodex"></div>
                 <div class="roster-hint" id="rosterHint"></div>
+                <input class="role-search" id="roleSearch" type="search" placeholder="搜索角色名 / 代码…" autocomplete="off" oninput="setRoleSearch(this.value)">
                 <div class="role-filter" id="roleFilter"></div>
                 <div class="role-grid" id="roleGrid"></div>
             </div>
-        </div>
-        
-        <div class="game-area">
-            <div class="game-container">
-                <canvas id="gameCanvas" width="400" height="400"></canvas>
-            </div>
-            
-            <div class="game-controls">
-                <div class="btn-group">
-                    <button class="btn" onclick="togglePause()">暂停</button>
-                    <button class="btn" onclick="startCurrentMode()">开始对战</button>
-                    <button class="btn" onclick="startAutoTest()">自动测试</button>
-                    <a class="btn codex-btn" href="图鉴.html" target="_blank" rel="noopener">角色图鉴</a>
+        </section>
+
+        <section class="game-area">
+            <div class="battle-panel">
+                <div class="battle-head">
+                    <span class="battle-title">战斗模拟</span>
+                    <span class="battle-sub">本地确定性演算</span>
                 </div>
-                
-                <div class="speed-control">
-                    <label>游戏速度:</label>
-                    <input type="range" id="speedSlider" min="0.2" max="10" step="0.1" value="1.5">
-                    <span id="speedValue">1.5x</span>
+                <div class="game-container">
+                    <canvas id="gameCanvas" width="400" height="400"></canvas>
                 </div>
-                 
-                 <div class="seed-control">
-                     <label for="seedInput">种子：</label>
-                     <input type="text" id="seedInput" placeholder="留空随机" autocomplete="off">
-                     <button class="btn" onclick="startTournament()">开始淘汰赛</button>
-                     <button class="btn" id="showBracketBtn" onclick="showTournamentPanel()" style="display:none;">查看对阵图</button>
-                 </div>
-                
-                <div class="stats">
-                    <div class="stat-item" id="redHpItem">
-                        <span>红方:</span>
-                        <span class="stat-value red-team" id="redHpDisplay">1000</span>
+
+                <div class="game-controls">
+                    <div class="btn-group">
+                        <button class="btn btn-ghost" id="pauseBtn" onclick="togglePause()">暂停</button>
+                        <button class="btn btn-primary" id="startBattleBtn" onclick="startCurrentMode()">开始对战</button>
+                        <button class="btn btn-ghost" id="autoTestBtn" onclick="handleAutoTestClick()">自动测试</button>
+                        <a class="btn btn-ghost codex-btn" href="图鉴.html" target="_blank" rel="noopener">角色图鉴</a>
                     </div>
-                    <div class="stat-item" id="blueHpItem">
-                        <span id="blueTeamLabel">蓝方:</span>
-                        <span class="stat-value blue-team" id="blueHpDisplay">1000</span>
+
+                    <div class="speed-control">
+                        <label>游戏速度</label>
+                        <input type="range" id="speedSlider" min="0.2" max="10" step="0.1" value="1.5">
+                        <span id="speedValue">1.5x</span>
                     </div>
-                    <div class="stat-item" id="greenHpItem" style="display:none;">
-                        <span>绿方:</span>
-                        <span class="stat-value green-team" id="greenHpDisplay">1000</span>
+
+                    <div class="seed-control" id="seedControl">
+                        <label for="seedInput">种子</label>
+                        <input type="text" id="seedInput" placeholder="留空随机" autocomplete="off">
+                        <button class="btn btn-ghost" id="showBracketBtn" onclick="showTournamentPanel()" style="display:none;">查看对阵图</button>
                     </div>
-                    <div class="stat-item" id="yellowHpItem" style="display:none;">
-                        <span>黄方:</span>
-                        <span class="stat-value yellow-team" id="yellowHpDisplay">1000</span>
+
+                    <div class="stats">
+                        <div class="stat-item" id="redHpItem">
+                            <span>红方</span>
+                            <span class="stat-value red-team" id="redHpDisplay">1000</span>
+                        </div>
+                        <div class="stat-item" id="blueHpItem">
+                            <span id="blueTeamLabel">蓝方</span>
+                            <span class="stat-value blue-team" id="blueHpDisplay">1000</span>
+                        </div>
+                        <div class="stat-item" id="greenHpItem" style="display:none;">
+                            <span>绿方</span>
+                            <span class="stat-value green-team" id="greenHpDisplay">1000</span>
+                        </div>
+                        <div class="stat-item" id="yellowHpItem" style="display:none;">
+                            <span>黄方</span>
+                            <span class="stat-value yellow-team" id="yellowHpDisplay">1000</span>
+                        </div>
                     </div>
-                </div>
-                
-                <div class="endless-stats" id="endlessStats">
-                    <span>出兵: <b id="endlessSpawned">0</b></span>
-                    <span>击杀: <b id="endlessKilled">0</b></span>
-                    <span>存活: <b id="endlessTime">0.0s</b></span>
-                    <span>节奏: <b id="endlessInterval">1.00s</b></span>
-                    <span>军团血量: <b id="endlessHpMul">×1.0</b></span>
-                    <span>军团攻击: <b id="endlessAtkMul">×1.0</b></span>
-                </div>
-                
-                <div class="endless-stats" id="brawlStats"></div>
-            </div>
-        </div>
-        
-        <div class="right-panel">
-            <div class="leaderboard-panel">
-                <h4 class="leaderboard-title">模拟排名</h4>
-                <div class="ranking-hint" id="rankingHint">点击「自动测试」后台模拟 20 人循环赛</div>
-                <div class="leaderboard-header" id="rankingHeader">
-                    <span class="lb-col-name">角色</span>
-                    <span class="lb-col">胜场</span>
-                    <span class="lb-col">负场</span>
-                    <span class="lb-col">胜率</span>
-                </div>
-                <div class="leaderboard-body" id="rankingBody">
-                    <div class="leaderboard-row"><span class="lb-col-name">尚无模拟结果</span><span class="lb-col">-</span><span class="lb-col">-</span><span class="lb-col">-</span></div>
+
+                    <div class="endless-stats" id="endlessStats">
+                        <span>出兵: <b id="endlessSpawned">0</b></span>
+                        <span>击杀: <b id="endlessKilled">0</b></span>
+                        <span>存活: <b id="endlessTime">0.0s</b></span>
+                        <span>节奏: <b id="endlessInterval">1.00s</b></span>
+                        <span>军团血量: <b id="endlessHpMul">×1.0</b></span>
+                        <span>军团攻击: <b id="endlessAtkMul">×1.0</b></span>
+                    </div>
+
+                    <div class="endless-stats" id="brawlStats"></div>
+
+                    <div class="coop-stats" id="coopStats" style="display:none;">
+                        <span>波次 <b id="coopWave">第 1 / 10 波</b></span>
+                        <span>状态 <b id="coopPhase">进攻中</b></span>
+                        <span>剩余敌军 <b id="coopEnemy">0 名</b></span>
+                        <span>增益 <b id="coopBuff">—</b></span>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
-    
+        </section>
+
+        <aside class="right-panel">
+            <section class="side-panel" id="sideRolePanel" style="display:none;">
+                <h4 class="leaderboard-title">角色速查</h4>
+                <div id="roleCardBody"></div>
+            </section>
+            <section class="side-panel" id="sideLivePanel">
+                <h4 class="leaderboard-title">实时战况</h4>
+                <div id="liveBody"></div>
+            </section>
+            <section class="side-panel" id="sideRecentPanel">
+                <h4 class="leaderboard-title">最近对局</h4>
+                <div id="recentBody"></div>
+            </section>
+        </aside>
+    </main>
+
     <div class="game-over-overlay" id="gameOverOverlay">
         <div class="game-over-content">
             <div class="game-over-title" id="gameOverTitle">游戏结束</div>
             <div class="game-over-info" id="gameOverInfo"></div>
-            <div class="board-tabs" id="boardTabs">
-                <button class="board-tab active" data-board="damage" onclick="setMatchBoard('damage')">伤害</button>
-                <button class="board-tab" data-board="taken" onclick="setMatchBoard('taken')">承伤</button>
-                <button class="board-tab" data-board="control" onclick="setMatchBoard('control')">控制</button>
-                <button class="board-tab" data-board="heal" onclick="setMatchBoard('heal')">治疗</button>
-                <button class="board-tab" data-board="kills" onclick="setMatchBoard('kills')">击杀</button>
-            </div>
             <div class="game-over-damage" id="gameOverDamage"></div>
             <div class="game-over-recipe" id="gameOverRecipe"></div>
             <div class="recipe-btns">
                 <button class="btn" onclick="replayMatch()">重看本局</button>
-                <button class="btn" onclick="copyMatchUrl()">复制本局链接</button>
+                <button class="btn" id="copyUrlBtn" onclick="copyMatchUrl()">复制本局链接</button>
                 <button class="btn" id="backToBracketBtn" onclick="showTournamentPanel()" style="display:none;">返回对阵图</button>
+                <button class="btn" id="backToRoomBtn" onclick="returnToRoom()" style="display:none;">返回房间</button>
             </div>
-            <button class="btn" onclick="startFreshGame()">再来一局</button>
+            <button class="btn" id="freshGameBtn" onclick="startFreshGame()">再来一局</button>
         </div>
     </div>
-    
+
     <div class="tournament-overlay" id="tournamentOverlay">
         <div class="tournament-content">
             <div class="tournament-title" id="tournamentTitle">淘汰赛 · 8 强</div>
@@ -210,10 +232,48 @@
             </div>
         </div>
     </div>
-    
+
+    <div class="ranking-overlay" id="rankingOverlay">
+        <div class="ranking-content">
+            <div class="game-over-title">模拟排名</div>
+            <div class="ranking-hint" id="rankingHint">点击「自动测试」后台模拟全员循环赛</div>
+            <div class="leaderboard-header" id="rankingHeader">
+                <span class="lb-col-name">角色</span>
+                <span class="lb-col">胜场</span>
+                <span class="lb-col">负场</span>
+                <span class="lb-col">胜率</span>
+            </div>
+            <div class="leaderboard-body" id="rankingBody"></div>
+            <div class="recipe-btns">
+                <button class="btn btn-primary" onclick="closeRankingOverlay()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="online-overlay" id="onlineOverlay">
+        <div class="online-content">
+            <div class="online-head">
+                <span id="onlineTitle">联机挑战</span>
+                <button class="test-btn" type="button" onclick="closeRoomOverlay()">关闭</button>
+            </div>
+            <div class="online-body" id="onlineBody"></div>
+        </div>
+    </div>
+    <div class="room-toast" id="roomToast"></div>
+
+    <div class="demo-overlay" id="roleDemoOverlay">
+        <div class="demo-overlay-panel">
+            <div class="demo-overlay-head">
+                <span id="roleDemoTitle">技能演示</span>
+                <button class="test-btn" type="button" onclick="closeRoleDemo()">关闭</button>
+            </div>
+            <div class="demo-overlay-stage" id="roleDemoStage"></div>
+        </div>
+    </div>
+
     <div class="test-panel" id="testPanel">
         <div class="test-panel-head">
-            <span>自定义 · 调试面板</span>
+            <span>调试 · 测试面板</span>
             <button class="test-btn" onclick="toggleTestPanel()">关闭</button>
         </div>
 
@@ -305,18 +365,23 @@
             <div class="test-log" id="testLog"></div>
         </div>
     </div>
-    
+
     <script src="src/data/codex.js"></script>
     <script src="src/data/demo-scenarios.js"></script>
-    <script src="src/core.js"></script>
-    <script src="src/characters.js"></script>
-    <script src="src/render.js"></script>
-    <script src="src/match.js"></script>
+    <script src="src/core.js?v=20261206g"></script>
+    <script src="src/characters.js?v=20261206j"></script>
+    <script src="src/render.js?v=20261206g"></script>
+    <script src="src/match.js?v=20261206g"></script>
     <script src="src/test.js"></script>
     <script src="src/autotest.js"></script>
     <script src="src/loop.js"></script>
     <script src="src/factory.js"></script>
-    <script src="src/setup.js"></script>
+    <script src="src/coop.js?v=20261206i"></script>
+    <script src="src/setup.js?v=20261206g"></script>
     <script src="src/demo.js"></script>
+    <script src="src/rooms.js?v=20261206g"></script>
 </body>
 </html>
+
+
+

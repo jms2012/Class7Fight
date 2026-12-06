@@ -31,12 +31,38 @@
             { key: 'SHINIAN_CONTINUE', name: '续时·十年之后' },
             { key: 'WAHAHA', name: '娃哈哈' },
             { key: 'SHIWANG', name: '狮王' },
-            { key: 'ROACHKING', name: '蟑螂王' }
+            { key: 'ROACHKING', name: '蟑螂王' },
+            { key: 'MAONAI_FIST', name: '猫拳·猫奶' }
         ];
+
+        // 自动测试按钮两段式：有结果时第一次点开最近记录，再点一次才开始新测试
+        let autoTestAwaitingStart = false;
+
+        function handleAutoTestClick() {
+            if (autoTestState && !autoTestState.done) return;   // 正在模拟，忽略点击
+            if (autoTestState && autoTestState.done && !autoTestAwaitingStart) {
+                autoTestAwaitingStart = true;
+                showRankingOverlay();
+                return;
+            }
+            autoTestAwaitingStart = false;
+            startAutoTest();
+        }
 
         function setRankingHint(text) {
             const el = document.getElementById('rankingHint');
             if (el) el.textContent = text;
+        }
+
+        // 模拟排名改为独立结算弹层：自动测试完成后才显示
+        function showRankingOverlay() {
+            const overlay = document.getElementById('rankingOverlay');
+            if (overlay) overlay.style.display = 'flex';
+        }
+
+        function closeRankingOverlay() {
+            const overlay = document.getElementById('rankingOverlay');
+            if (overlay) overlay.style.display = 'none';
         }
 
         function renderRanking(st) {
@@ -92,6 +118,7 @@
                 savedMode: currentMode, savedSpeed: playbackSpeed
             };
             setMode('classic');
+            closeRankingOverlay();
             setRankingHint(`正在后台模拟 0 / ${queue.length} 局…`);
             renderRanking(null);
             document.getElementById('gameOverOverlay').style.display = 'none';
@@ -174,6 +201,8 @@
             } else {
                 renderRanking(st);
             }
+            autoTestAwaitingStart = false;   // 本次结果已展示，下次点击重新走「先查看」流程
+            showRankingOverlay();
         }
 
         // 固定步长主循环：模拟状态只由「已执行的固定步序列」决定，

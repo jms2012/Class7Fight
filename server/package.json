@@ -1,0 +1,13 @@
+{
+  "name": "class7fight-rooms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Class7Fight realtime room server",
+  "main": "room-server.js",
+  "scripts": {
+    "start": "node room-server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

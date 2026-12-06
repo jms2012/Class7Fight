@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>猎7班大乱斗 · 主页</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="src/styles/home.css">
 </head>
 <body>
@@ -13,11 +14,12 @@
             <p class="subtitle">自动对战 · 多模式 · 每个角色都有独立技能</p>
             <div class="hero-stats">
                 <span><b id="roleCount">--</b> 名角色</span>
-                <span><b>8</b> 种模式</span>
+                <span><b>9</b> 种模式</span>
                 <span>自动战斗，无需操作</span>
             </div>
             <div class="actions">
                 <a class="btn primary" href="game.html">开始对战</a>
+                <a class="btn secondary" href="game.html?online=1">联机对战</a>
                 <a class="btn secondary" href="图鉴.html">角色图鉴</a>
             </div>
         </section>
@@ -60,7 +62,8 @@
             { name: '大乱斗', desc: '2–8 人各自为战' },
             { name: '顺子挑战', desc: '挑战固定的顺子五人组' },
             { name: '自定义', desc: '任意人数，可开调试面板' },
-            { name: '淘汰赛', desc: '多轮对阵，决出冠军' }
+            { name: '淘汰赛', desc: '多轮对阵，决出冠军' },
+            { name: '联机对战', desc: '实时房间 · 双 ban 盲选 · 三人车轮战' }
         ];
 
         const TONE_COLORS = {

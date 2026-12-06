@@ -908,9 +908,7 @@
                 ctx.translate(this.x, this.y);
 
                 ctx.fillStyle = this.color;
-                ctx.beginPath();
-                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
 
                 ctx.fillStyle = '#000';
                 ctx.font = 'bold 11px Arial';
@@ -920,150 +918,6 @@
 
                 ctx.font = 'bold 10px Arial';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 21);
-                ctx.restore();
-            }
-        }
-
-        // 小蟑螂：卵孵出的 10 血小单位，攻击方式与蟑螂王本体一致
-        class RoachMinion {
-            constructor(x, y, color, team, id) {
-                this.x = x; this.y = y; this.id = id;
-                this.name = '小蟑螂';
-                this.color = color;
-                this.team = team;
-                this.radius = 8;
-                this.maxHp = 10;
-                this.hp = 10;
-                this.isRoachMinion = true;
-
-                this.moveAngle = rng() * Math.PI * 2;
-                this.speed = BASE_SPEED;
-                this.vx = Math.cos(this.moveAngle) * this.speed;
-                this.vy = Math.sin(this.moveAngle) * this.speed;
-
-                this.attackRange = 60;
-                this.lastMeleeTime = battleNow();
-                this.meleeInterval = 1200;
-                this.lastSpitTime = battleNow() - 400;
-                this.spitInterval = 2800;
-
-                this.lastCollisionTime = battleNow();
-                this.collisionCooldown = 1000;
-                this.target = null;
-            }
-
-            update(allChars, projList) {
-                if (this.hp <= 0) return;
-                this.target = findNearestEnemy(this, allChars);
-                this.checkCollision(allChars);
-                this.attack(projList);
-                this.move();
-            }
-
-            attack(projList) {
-                const now = battleNow();
-                const enemy = this.target;
-                if (!enemy) return;
-                const dist = Math.hypot(enemy.x - this.x, enemy.y - this.y);
-                const angle = Math.atan2(enemy.y - this.y, enemy.x - this.x);
-
-                if (dist <= this.attackRange) {
-                    if (now - this.lastMeleeTime < this.meleeInterval / gameSpeed) return;
-                    this.lastMeleeTime = now;
-                    for (let i = -1; i <= 1; i += 2) {
-                        const clawLength = this.attackRange - this.radius;
-                        const startX = this.x + Math.cos(angle) * this.radius;
-                        const startY = this.y + Math.sin(angle) * this.radius;
-                        projList.push({
-                            type: 'claw',
-                            x: startX, y: startY,
-                            endX: startX + Math.cos(angle + i * 0.16) * clawLength,
-                            endY: startY + Math.sin(angle + i * 0.16) * clawLength,
-                            damage: 20, owner: this, color: '#8a4b1f',
-                            life: 0.25, length: clawLength
-                        });
-                    }
-                    return;
-                }
-
-                if (now - this.lastSpitTime < this.spitInterval / gameSpeed) return;
-                this.lastSpitTime = now;
-                projList.push({
-                    type: 'bullet',
-                    x: this.x, y: this.y,
-                    vx: Math.cos(angle) * 5.5,
-                    vy: Math.sin(angle) * 5.5,
-                    radius: 6, damage: 24, owner: this,
-                    color: '#8a4b1f', life: 3,
-                    canBounce: false, maxPenetrate: 1,
-                    trail: [], maxTrail: 5
-                });
-            }
-
-            checkCollision(chars) {
-                for (const c of chars) {
-                    if (c === this || c.hp <= 0 || c.team === this.team) continue;
-                    const result = checkSquareCollision(this, c);
-                    if (!result.collision) continue;
-                    reflectVelocity(this, result.nx, result.ny);
-                    reflectVelocity(c, -result.nx, -result.ny);
-                    const overlap = result.overlap + 0.5;
-                    this.x -= result.nx * overlap * 0.5;
-                    this.y -= result.ny * overlap * 0.5;
-                    c.x += result.nx * overlap * 0.5;
-                    c.y += result.ny * overlap * 0.5;
-                    clampToBounds(this);
-                    clampToBounds(c);
-                    break;
-                }
-                this.lastCollisionTime = battleNow();
-            }
-
-            move() {
-                const mag = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
-                if (mag > 0.001) {
-                    const moveSpeed = (this.currentSpeed || this.speed || BASE_SPEED) * getSpeedScale(this);
-                    this.x += (this.vx / mag) * moveSpeed * gameSpeed * deltaTime * 60;
-                    this.y += (this.vy / mag) * moveSpeed * gameSpeed * deltaTime * 60;
-                }
-                if (this.x < PADDING + this.radius || this.x > WIDTH - PADDING - this.radius) {
-                    this.vx *= -1;
-                    this.x = Math.max(PADDING + this.radius, Math.min(WIDTH - PADDING - this.radius, this.x));
-                }
-                if (this.y < PADDING + this.radius || this.y > HEIGHT - PADDING - this.radius) {
-                    this.vy *= -1;
-                    this.y = Math.max(PADDING + this.radius, Math.min(HEIGHT - PADDING - this.radius, this.y));
-                }
-                normalizeVelocity(this);
-            }
-
-            takeDamage(damage, attacker, floatTexts) {
-                if (this.timeFieldEffect > 0) damage = damage * 1.5;
-                if (this.damageReduction > 0) damage = damage * 0.9;
-                this.hp -= damage;
-                if (this.hp <= 0) {
-                    this.hp = 0;
-                    return { killed: true, damage: damage };
-                }
-                return { killed: false, damage: damage };
-            }
-
-            draw(ctx) {
-                if (this.hp <= 0) return;
-                ctx.save();
-                ctx.translate(this.x, this.y);
-
-                ctx.fillStyle = this.color;
-                ctx.beginPath();
-                ctx.ellipse(0, 0, this.radius, this.radius * 0.82, 0, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.fillStyle = '#000';
-                ctx.font = 'bold 9px Arial';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'bottom';
-                ctx.fillText(this.name, 0, -this.radius - 4);
-                ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 13);
                 ctx.restore();
             }
         }
@@ -1090,17 +944,16 @@
                 this.lastSpitTime = battleNow() - 600;
                 this.spitInterval = 2800;
 
-                // 蟑螂卵：边走边掉，最多 3 枚；8 游戏秒没人踩就孵化，踩中则原地爆炸
+                // 蟑螂卵：边走边掉，最多 3 枚；5 游戏秒没人踩就孵化，踩中则原地爆炸
                 this.eggs = [];
                 this.explosions = [];
                 this.maxEggs = 3;
                 this.lastEggTime = battleNow();
-                this.eggDropInterval = 3600;
+                this.eggDropInterval = 5000;
                 this.eggRadius = 13;
-                this.eggLife = 8;
+                this.eggLife = 5;
                 this.eggDamage = 28;
                 this.eggBlastRadius = 58;
-                this.maxRoaches = 4;
 
                 // 低血闪避
                 this.dodgeDash = null;
@@ -1133,19 +986,10 @@
                 this.attack(allChars, projList);
             }
 
-            roachCount() {
-                let count = 0;
-                for (const c of characters) {
-                    if (c && c !== this && c.isRoachMinion && c.hp > 0 && c.team === this.team) count++;
-                }
-                return count;
-            }
-
             dropEgg() {
                 const now = battleNow();
                 if (now - this.lastEggTime < this.eggDropInterval / gameSpeed) return;
                 if (this.eggs.length >= this.maxEggs) return;
-                if (this.roachCount() + this.eggs.length >= this.maxEggs + this.maxRoaches) return;
                 this.lastEggTime = now;
                 const ox = (rng() - 0.5) * 18;
                 const oy = (rng() - 0.5) * 18;
@@ -1193,8 +1037,9 @@
             }
 
             hatchRoach(egg) {
-                if (this.roachCount() >= this.maxRoaches) return;
-                const roach = new RoachMinion(egg.x, egg.y, this.color, this.team, characters.length);
+                // 每代按孵化者自身生命上限的 1/20 递减：1000 → 50 → 2 → 1
+                const baseHp = this.maxHp;
+                const roach = new RoachMinion(egg.x, egg.y, this.color, this.team, characters.length, baseHp);
                 characters.push(roach);
             }
 
@@ -1219,7 +1064,7 @@
                             x: startX, y: startY,
                             endX: startX + Math.cos(angle + i * 0.18) * clawLength,
                             endY: startY + Math.sin(angle + i * 0.18) * clawLength,
-                            damage: 20, owner: this, color: '#8a4b1f',
+                            damage: 10, owner: this, color: '#8a4b1f',
                             life: 0.25, length: clawLength
                         });
                     }
@@ -1233,7 +1078,7 @@
                     x: this.x, y: this.y,
                     vx: Math.cos(angle) * 5.5,
                     vy: Math.sin(angle) * 5.5,
-                    radius: 7, damage: 24, owner: this,
+                    radius: 7, damage: 10, owner: this,
                     color: '#8a4b1f', life: 3,
                     canBounce: false, maxPenetrate: 1,
                     trail: [], maxTrail: 6
@@ -1277,12 +1122,14 @@
                 normalizeVelocity(this);
             }
 
-            // 安全方向：16 个方向里挑一个弹幕最稀疏的落点（不贴墙、不进危险地面）
+            // 安全方向：16 个方向里挑一个弹幕最稀疏的落点（不贴墙、不进危险地面、不往敌人脸上撞）
             pickSafeDirection() {
                 const rays = [];
                 const hazards = [];
+                const enemies = [];
                 for (const c of characters) {
                     if (!c || c === this || c.hp <= 0) continue;
+                    if (c.team !== this.team && !isHiddenTarget(c)) enemies.push(c);
                     if (c.dustFields && c.dustFields.length) {
                         for (const d of c.dustFields) hazards.push({ x: d.x, y: d.y, r: c.dustRadius || 60 });
                     }
@@ -1343,6 +1190,14 @@
                     }
                     if (inHazard) score -= 0.15;
 
+                    // 敌人压迫：落点越贴近敌人越危险（原来只看弹幕，没弹幕时会往敌人身上闪）
+                    let enemyPressure = 0;
+                    for (const e of enemies) {
+                        const d = Math.hypot(e.x - tx, e.y - ty);
+                        if (d < 130) enemyPressure = Math.max(enemyPressure, 1 - d / 130);
+                    }
+                    score -= 0.7 * enemyPressure;
+
                     if (!best || score > best.score) best = { score: score, x: tx, y: ty, angle: angle };
                 }
                 return best || { x: this.x, y: this.y, angle: 0 };
@@ -1392,7 +1247,7 @@
                 // 不设内置冷却，每次受击都独立判定
                 if (damage >= 15 && this.hp > 0) {
                     const missing = 1 - Math.max(0, this.hp) / this.maxHp;
-                    const chance = Math.min(0.62, 0.12 + 0.48 * Math.pow(Math.max(0, missing), 1.5));
+                    const chance = Math.min(0.78, 0.18 + 0.60 * Math.pow(Math.max(0, missing), 1.5));
                     if (rng() < chance) {
                         this.tryDodge(floatTexts);
                         this.dodgeBuffUntil = now + 2000 / gameSpeed;
@@ -1459,6 +1314,18 @@
                     ctx.stroke();
                     ctx.restore();
                 }
+            }
+        }
+
+        // 孵出的蟑螂：与蟑螂王逻辑一致（撒卵孵化 / 双爪近战 / 远程弹 / 低血闪避冲刺 / 碰撞移动），
+        // 每一代生命与上限都按孵化者的 1/20 递减：1000 → 50 → 2 → 1
+        class RoachMinion extends RoachKing {
+            constructor(x, y, color, team, id, parentMaxHp) {
+                super(x, y, color, team, id);
+                this.isRoachMinion = true;
+                this.name = '小蟑螂';
+                this.maxHp = Math.max(1, Math.floor(parentMaxHp / 20));
+                this.hp = this.maxHp;
             }
         }
 
@@ -3007,23 +2874,22 @@
                 this.vy = Math.sin(this.moveAngle) * this.speed;
                 
                 this.lastAttackTime = battleNow();
-                this.attackInterval = 1200;
+                this.attackInterval = 1050;
                 this.attackRange = 110;
-                this.baseClawDamage = 23;
+                this.baseClawDamage = 40;
                 this.partnerDead = false;
                 this.lastCollisionTime = battleNow();
                 this.collisionCooldown = 1000;
-                initSmallDash(this);
             }
             
             update(allChars, projList, floatTexts) {
                 if (this.hp <= 0) return;
-                updateTwinBond(this, 'isShuangshengUnit', allChars);
+                // 只有双生·猫日里的猫奶才结算羁绊；独立出场没有同伴，不触发「同伴阵亡」增伤
+                if (this.isShuangshengUnit) updateTwinBond(this, 'isShuangshengUnit', allChars);
                 
                 this.checkCollision(allChars);
                 this.attack(allChars, projList, floatTexts);
-                tryStartSmallDash(this, allChars);
-                if (!advanceSmallDash(this, allChars)) this.move();
+                this.move();
             }
             
             attack(chars, projList, floatTexts) {
@@ -3160,6 +3026,222 @@
             }
         }
         
+        // 猫奶新形态「猫拳·猫奶」：纯近身缠斗
+        // 主动「猫猫拳」：敌人进入身周后快速连续挥出单道低伤害爪痕，命中额外减速；
+        // 被动「猫爪格挡」：身周出现敌方远程弹幕时，按概率挥爪将其击破
+        class MaoNaiFist {
+            constructor(x, y, color, team, id) {
+                this.x = x;
+                this.y = y;
+                this.id = id;
+                this.name = '猫拳·猫奶';
+                this.color = color;
+                this.team = team;
+                this.radius = 20;
+                this.maxHp = 1000;
+                this.hp = 1000;
+
+                this.moveAngle = rng() * Math.PI * 2;
+                this.speed = BASE_SPEED;
+                this.vx = Math.cos(this.moveAngle) * this.speed;
+                this.vy = Math.sin(this.moveAngle) * this.speed;
+
+                this.attackRange = 64;
+                this.lastFistTime = battleNow();
+                this.fistInterval = 125;
+                this.fistDamage = 15;
+                this.fistSlow = 1.2;
+
+                // 爪印：连续命中叠加，每层让后续爪痕 +2 伤害（最多 8 层），3 秒未命中清空
+                this.clawMarkStacks = 0;
+                this.clawMarkMax = 8;
+                this.clawMarkBonus = 2;
+                this.clawMarkDuration = 3000;
+                this.lastClawHitTime = -1e9;
+
+                // 格挡是「偶尔神抽」，不是持续消弹：低概率 + 长冷却 + 只挡迎面弹幕
+                this.deflectChance = 0.2;
+                this.deflectRange = 52;
+                this.deflectCooldown = 1500;
+                this.lastDeflectTime = -1e9;
+
+                this.lastCollisionTime = battleNow();
+                this.collisionCooldown = 1000;
+            }
+
+            update(allChars, projList, floatTexts) {
+                if (this.hp <= 0) return;
+                this.deflectProjectiles(projList);
+                this.checkCollision(allChars);
+                this.attack(allChars, projList);
+                this.move();
+            }
+
+            attack(chars, projList) {
+                const now = battleNow();
+                if (now - this.lastFistTime < this.fistInterval / gameSpeed) return;
+
+                // 超过 3 游戏秒没有命中，爪印清零
+                if (this.clawMarkStacks > 0 && now - this.lastClawHitTime > this.clawMarkDuration / gameSpeed) {
+                    this.clawMarkStacks = 0;
+                }
+
+                const enemy = findNearestEnemy(this, chars);
+                if (!enemy || enemy.hp <= 0) return;
+                const dx = enemy.x - this.x;
+                const dy = enemy.y - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist > this.attackRange + enemy.radius) return;
+
+                this.lastFistTime = now;
+                const angle = Math.atan2(dy, dx);
+                // 每拳在瞄准方向左右各最多偏 30°，挥出扇形乱拳
+                const swingAngle = angle + (rng() - 0.5) * (Math.PI / 3);
+                const startX = this.x + Math.cos(angle) * this.radius;
+                const startY = this.y + Math.sin(angle) * this.radius;
+                const clawLength = this.attackRange - this.radius;
+                projList.push({
+                    type: 'claw',
+                    x: startX,
+                    y: startY,
+                    endX: startX + Math.cos(swingAngle) * clawLength,
+                    endY: startY + Math.sin(swingAngle) * clawLength,
+                    damage: this.fistDamage + this.clawMarkStacks * this.clawMarkBonus,
+                    owner: this,
+                    color: this.color,
+                    life: 0.16,
+                    length: clawLength,
+                    slowOnHit: this.fistSlow
+                });
+            }
+
+            // 被动：只处理有速度的飞行弹幕（子弹 / 粉笔 / 脏话 / 代码等），
+            // 激光与爪迹没有 vx/vy，不纳入格挡
+            deflectProjectiles(projList) {
+                const now = battleNow();
+                if (now - this.lastDeflectTime < this.deflectCooldown / gameSpeed) return;
+
+                // 先找最近的「迎面飞来」弹幕；冷却结束时只掷一次骰子，
+                // 避免多枚弹幕同帧把概率叠成必定触发
+                let nearest = null;
+                let nearestDist = Infinity;
+                for (const p of projList) {
+                    if (!p || p.active === false || p.noHit || p.deflected) continue;
+                    if (typeof p.vx !== 'number' || typeof p.vy !== 'number') continue;
+                    if (p.owner === this || (p.owner && p.owner.team === this.team)) continue;
+                    const dx = p.x - this.x;
+                    const dy = p.y - this.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist > this.deflectRange + (p.radius || 0)) continue;
+                    // 只挡朝自己飞来的弹幕：速度与「弹→我」方向同向
+                    if (p.vx * -dx + p.vy * -dy <= 0) continue;
+                    if (dist < nearestDist) {
+                        nearestDist = dist;
+                        nearest = p;
+                    }
+                }
+                if (!nearest) return;
+                if (rng() >= this.deflectChance) return;
+
+                this.lastDeflectTime = now;
+                nearest.active = false;
+                const dx = nearest.x - this.x;
+                const dy = nearest.y - this.y;
+                const angle = Math.atan2(dy, dx);
+                const cx = this.x + Math.cos(angle) * this.radius;
+                const cy = this.y + Math.sin(angle) * this.radius;
+                projList.push({
+                    type: 'claw',
+                    noHit: true,
+                    x: cx,
+                    y: cy,
+                    endX: cx + Math.cos(angle) * 30,
+                    endY: cy + Math.sin(angle) * 30,
+                    damage: 0,
+                    owner: this,
+                    color: this.color,
+                    life: 0.18,
+                    length: 30
+                });
+            }
+
+            checkCollision(chars) {
+                for (const c of chars) {
+                    if (c === this || c.hp <= 0 || c.team === this.team) continue;
+                    if (c.id > this.id) continue;
+
+                    const result = checkSquareCollision(this, c);
+                    if (result.collision) {
+                        const nx = result.nx;
+                        const ny = result.ny;
+
+                        reflectVelocity(this, nx, ny);
+                        reflectVelocity(c, -nx, -ny);
+
+                        const overlap = result.overlap + 0.5;
+                        this.x -= nx * overlap * 0.5;
+                        this.y -= ny * overlap * 0.5;
+                        c.x += nx * overlap * 0.5;
+                        c.y += ny * overlap * 0.5;
+
+                        clampToBounds(this);
+                        clampToBounds(c);
+
+                        break;
+                    }
+                }
+            }
+
+            move() {
+                this.x += this.vx * gameSpeed * deltaTime * 60;
+                this.y += this.vy * gameSpeed * deltaTime * 60;
+
+                if (this.x < PADDING + this.radius || this.x > WIDTH - PADDING - this.radius) {
+                    this.vx *= -1;
+                    this.x = Math.max(PADDING + this.radius, Math.min(WIDTH - PADDING - this.radius, this.x));
+                }
+                if (this.y < PADDING + this.radius || this.y > HEIGHT - PADDING - this.radius) {
+                    this.vy *= -1;
+                    this.y = Math.max(PADDING + this.radius, Math.min(HEIGHT - PADDING - this.radius, this.y));
+                }
+
+                normalizeVelocity(this);
+            }
+
+            takeDamage(damage, attacker, floatTexts) {
+                if (this.timeFieldEffect > 0) damage = damage * 1.5;
+                if (this.damageReduction > 0) damage = damage * 0.9;
+
+                this.hp -= damage;
+                if (this.hp <= 0) {
+                    this.hp = 0;
+                    return { killed: true, damage: damage };
+                }
+                return { killed: false, damage: damage };
+            }
+
+            draw(ctx) {
+                if (this.hp <= 0) return;
+
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                ctx.fillStyle = this.color;
+                ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
+
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 11px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(this.name, 0, -this.radius - 5);
+
+                ctx.font = 'bold 10px Arial';
+                ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
+
+                ctx.restore();
+            }
+        }
+
         // 双生·猫日的第二形态：刘川川，发射脏话文字弹幕
         class LiuChuanChuan {
             constructor(x, y, color, team, id) {
@@ -3405,7 +3487,7 @@
                     y: this.y,
                     vx: Math.cos(angle) * 6,
                     vy: Math.sin(angle) * 6,
-                    damage: 38,
+                    damage: 35,
                     owner: this,
                     radius: 5,
                     color: this.color,
@@ -3695,7 +3777,7 @@
                 this.waitDuration = 1;             // 等待 1 游戏秒后引爆
                 this.selfInvincible = false;       // 技能期间的自身无敌
                 this.blastDamage = 100;            // 路径线段爆炸伤害（同一敌人只结算一次）
-                this.blastRadius = 28;             // 线段判定半径
+                this.blastRadius = 42;             // 线段判定半径（提高爆炸覆盖）
                 this.explosionPoints = [];
                 this.explosionTimer = 0;
             }
@@ -4167,8 +4249,8 @@
                 this.lastAttackTime = battleNow();
                 this.target = null;
 
-                // 孢子云：每 5 游戏秒在最近敌人处释放，半径 110、持续 5 秒
-                this.sporeInterval = 5000;
+                // 孢子云：每 7 游戏秒在最近敌人处释放，半径 110、持续 5 秒
+                this.sporeInterval = 7000;
                 this.sporeLife = 5;
                 this.sporeRadius = 110;
                 this.sporeSlow = 0.8;
@@ -4863,9 +4945,14 @@
             }
             
             triggerAutoPunish(enemies, projectiles, floatingTexts) {
-                if (enemies.length === 0) return;
-                
-                const target = enemies[Math.floor(rng() * enemies.length)];
+                // 正在被罚跑、或罚跑刚结束还没再被命中的敌人，不进入新的罚跑候选
+                const eligible = enemies.filter(function (c) {
+                    return !(c.punishTimer > 0) && !c.punishRequireHit;
+                });
+                if (eligible.length === 0) return;
+
+                const target = eligible[Math.floor(rng() * eligible.length)];
+                target.punishRequireHit = false;
                 target.punishTimer = 6;
                 target.punishTarget = this;
                 target.punishStartAngle = rng() * Math.PI * 2;
@@ -4936,9 +5023,7 @@
             
             attack(characters, projectiles, floatingTexts) {
                 if (this.punishTimer && this.punishTimer > 0) return;
-                
-                const hasPunishedEnemy = characters.some(c => c !== this && c.team !== this.team && c.hp > 0 && c.punishTimer && c.punishTimer > 0);
-                if (hasPunishedEnemy) return;
+                // 罚跑敌人期间仍可正常发射哨弹，不再因场上有人罚跑而停火
                 
                 const now = battleNow();
                 if (now - this.lastAttackTime < this.attackInterval / gameSpeed) return;
@@ -4949,7 +5034,7 @@
                 const target = enemies[Math.floor(rng() * enemies.length)];
                 this.target = target;
                 
-                const damage = 60 * (1 + this.fitnessStack * this.fitnessBonus);
+                const damage = 40 * (1 + this.fitnessStack * this.fitnessBonus);
                 
                 const angle = Math.atan2(target.y - this.y, target.x - this.x);
                 const speed = 4;
@@ -5638,9 +5723,7 @@
                 ctx.translate(this.x, this.y);
                 
                 ctx.fillStyle = this.color;
-                ctx.beginPath();
-                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
                 
                 ctx.fillStyle = '#000';
                 ctx.font = 'bold 11px Arial';
@@ -6279,7 +6362,16 @@
                     PO9: PO9,
                     LIBERTY: Liberty,
                     TANGSHUI: TangShui,
-                    DENGJIE: DengJie
+                    DENGJIE: DengJie,
+                    // 近期新增角色同步进变身池（召唤链角色不进，避免无限召唤）
+                    MAONAI_FIST: MaoNaiFist,
+                    ROACHKING: RoachKing,
+                    SHIWANG: ShiWang,
+                    WAHAHA: WaHaHa,
+                    SHINIAN_CONTINUE: ShiNianContinue,
+                    ZIYOU_MABA: ZiyouMaba,
+                    DENGJIEA: DengJiePlus,
+                    CHENZHICHONG: ChenZhiChong
                 };
                 
                 const classKeys = Object.keys(charClasses);
@@ -6465,9 +6557,7 @@
                     ctx.save();
                     ctx.translate(this.x, this.y);
                     ctx.fillStyle = this.color;
-                    ctx.beginPath();
-                    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
-                    ctx.fill();
+                    ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
                     
                     // 名字/血量位置与全角色标准对齐：名字在上方 -radius-5、血量在上方 -radius-15，
                     // 均用 bottom 基线。之前血量画在角色下方（top 基线，+radius+5），整体向下偏移。
@@ -7115,7 +7205,7 @@
         }
         
         // Liberty 借用池：攻击覆盖 12 名常规角色，技能只取有独立技能实现的角色
-        const LIBERTY_ATTACK_POOL = ['GUITOU', 'BAIDAN', 'BAIDANGOD', 'HEIDAN', 'SHINIAN', 'MAONAI', 'MABA', 'HEZIHAN', 'DIKE', 'WENSHI', 'SHIBING', 'TANGSHUI', 'DENGJIE'];
+        const LIBERTY_ATTACK_POOL = ['GUITOU', 'BAIDAN', 'BAIDANGOD', 'HEIDAN', 'SHINIAN', 'MAONAI', 'MABA', 'HEZIHAN', 'DIKE', 'WENSHI', 'SHIBING', 'TANGSHUI', 'DENGJIE', 'ROACHKING', 'MAONAI_FIST'];
         const LIBERTY_SKILL_POOL = ['SHINIAN', 'WENSHI', 'SHIBING', 'PO9', 'TANGSHUI', 'GUITOU', 'BAIDANGOD'];
         
         class Liberty {
@@ -7310,6 +7400,12 @@
                     case 'DENGJIE':
                         proxy.startTyping(battleNow());
                         proxy.fire(projList, battleNow());
+                        break;
+                    case 'ROACHKING':
+                        proxy.attack(chars, projList);
+                        break;
+                    case 'MAONAI_FIST':
+                        proxy.attack(chars, projList);
                         break;
                 }
                 
@@ -8532,13 +8628,13 @@
             }
         }
         
-        // 全A+·邓杰：打字更慢，但血量越低解锁越多高伤运算
+        // 全A+·邓杰：打字速度快，血量越低解锁越多高伤运算
         class DengJiePlus extends DengJie {
             constructor(x, y, color, team, id) {
                 super(x, y, color, team, id);
                 this.name = '全A+·邓杰';
                 this.attackInterval = 1000;
-                this.typeSpeed = 130;   // 打字间隔 130ms / 字（越大约慢）；普通邓杰为 90ms
+                this.typeSpeed = 80;   // 打字间隔 80ms / 字（越小越快）；普通邓杰为 90ms
             }
             
             startTyping(now) {

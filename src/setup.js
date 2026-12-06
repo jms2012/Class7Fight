@@ -4,7 +4,7 @@
             const atk = { red: 1, blue: 1, green: 1, yellow: 1 };
             // 仅对双方人数固定的对抗模式生效；无限尼格、混战、各自为战不属于此类配平
             if (!asymBalanceEnabled || currentMode === 'tournament' || currentMode === 'nigeTeam'
-                || currentMode === 'ffa' || currentMode === 'brawl') return { hp, atk };
+                || currentMode === 'ffa' || currentMode === 'brawl' || currentMode === 'online') return { hp, atk };
 
             // 必须在全部单位生成后调用：从实际阵容读取基准血量 / 攻击倍率，
             // 因此 1v2、1v3 以及任意人数差、任意角色组合都按同一比例公式配平。
@@ -36,8 +36,13 @@
             nigeSpawnQueue = [];
             matchDamage = new Map();
             matchStats = new Map();
+            relayState = null;
+            coopState = null;
             gameOver = false;
             endlessStats = { spawned: 0, killed: 0, elapsedMs: 0 };
+            // 开局收起角色速查，右侧回到实时战况，方便观战
+            roleCardPinned = false;
+            if (typeof renderRightPanel === 'function') renderRightPanel();
             document.getElementById('endlessInterval').textContent = '1.00s';
             document.getElementById('endlessHpMul').textContent = '×1.0';
             document.getElementById('endlessAtkMul').textContent = '×1.0';
@@ -45,8 +50,15 @@
             matchHandicap = { red: 1, blue: 1, green: 1, yellow: 1 };
             matchAttackHandicap = { red: 1, blue: 1, green: 1, yellow: 1 };
             
-            const totalSlots = Object.keys(teams)
+            // 联机车轮战同时只上场 1 人，地图按 1v1 尺寸；同时上场/大乱斗按实际人数
+            let totalSlots = Object.keys(teams)
                 .reduce((sum, team) => sum + (teams[team] ? teams[team].length : 0), 0);
+            if (currentMode === 'online' && onlineRoomMode === 'relay3') {
+                totalSlots = onlineFormation === 'simul' ? 6 : 2;
+            } else if (currentMode === 'online' && onlineRoomMode === 'coop') {
+                // 合作生存：玩家 2-4 人 + 同屏敌军，给足活动空间
+                totalSlots = Math.max(4, teams.red ? teams.red.length + 2 : 4);
+            }
             applyMapSize(computeMapSize(totalSlots));
             
             const mapWidth = WIDTH - PADDING * 2;
@@ -60,6 +72,40 @@
             if (currentMode === 'classic') {
                 spawnTeam(teams.red, 'red', leftX, midY, 0, matchHandicap.red);
                 spawnTeam(teams.blue, 'blue', rightX, midY, 0, matchHandicap.blue);
+            } else if (currentMode === 'online') {
+                if (onlineRoomMode === 'coop') {
+                    // 合作生存：两名玩家同属红方，各自阵容按席位分开生成，便于统计与救援
+                    const seatRed = (selectionState.red || []).filter(Boolean);
+                    const seatBlue = (selectionState.blue || []).filter(Boolean);
+                    startCoopSurvival(seatRed, seatBlue);
+                } else if (onlineRoomMode === 'relay3') {
+                    if (onlineFormation === 'simul') {
+                        // 同时上场：每方 3 名角色一起入场
+                        spawnTeam(teams.red, 'red', leftX, midY, 70, matchHandicap.red);
+                        spawnTeam(teams.blue, 'blue', rightX, midY, 70, matchHandicap.blue);
+                    } else {
+                        // 车轮战：先只生成第 1 人，其余按顺序存放在替补队列
+                        relayState = {
+                            reserve: { red: teams.red.slice(1), blue: teams.blue.slice(1) },
+                            spawn: { red: { x: leftX, y: midY }, blue: { x: rightX, y: midY } }
+                        };
+                        spawnTeam([teams.red[0]], 'red', leftX, midY, 0, matchHandicap.red);
+                        spawnTeam([teams.blue[0]], 'blue', rightX, midY, 0, matchHandicap.blue);
+                    }
+                } else {
+                    // 多人大乱斗：每个席位一名角色，四角出生
+                    const seatPos = {
+                        red: { x: leftX, y: topY },
+                        blue: { x: rightX, y: topY },
+                        green: { x: leftX, y: bottomY },
+                        yellow: { x: rightX, y: bottomY }
+                    };
+                    Object.keys(teams).forEach(function (team) {
+                        if (!teams[team] || !teams[team].length) return;
+                        const pos = seatPos[team] || { x: leftX, y: midY };
+                        spawnTeam(teams[team], team, pos.x, pos.y, 0, matchHandicap[team] || 1);
+                    });
+                }
             } else if (currentMode === '2v2') {
                 spawnTeam(teams.red, 'red', leftX, midY, 70, matchHandicap.red);
                 spawnTeam(teams.blue, 'blue', rightX, midY, 70, matchHandicap.blue);
@@ -157,6 +203,9 @@
             matchSeed = (requestedSeed === null) ? newRandomSeed() : requestedSeed;
             setSeedDisplay(matchSeed);                 // 随机种子也回填显示
             document.getElementById('gameOverOverlay').style.display = 'none';
+            const roomBtn = document.getElementById('backToRoomBtn');
+            if (roomBtn) roomBtn.style.display = 'none';
+            if (typeof closeRoomOverlay === 'function') closeRoomOverlay();
             
             let teams = { red: [], blue: [], green: [], yellow: [] };
             
@@ -184,6 +233,16 @@
                     return;
                 }
                 teams = { red: roles, blue: STRAIGHT_TEAM_TYPES.slice() };
+            } else if (currentMode === 'online' && onlineRoomMode === 'coop') {
+                // 合作生存：两名玩家的选角合并为同一支红方队伍，AI 波次由引擎生成
+                const redLine = [];
+                (selectionState.red || []).forEach(function (key) { if (key) redLine.push(key); });
+                (selectionState.blue || []).forEach(function (key) { if (key) redLine.push(key); });
+                if (!redLine.length) {
+                    alert('双方至少各选 1 名角色');
+                    return;
+                }
+                teams = { red: redLine, blue: [] };
             } else {
                 for (const team of getVisibleTeams()) {
                     const count = getTeamSlotCount(team);
@@ -217,7 +276,8 @@
             brawl: '大乱斗',
             straight: '顺子挑战',
             asym: '自定义',
-            tournament: '淘汰赛'
+            tournament: '淘汰赛',
+            online: '联机对战'
         };
         const VALID_MODES = Object.keys(MODE_LABELS);
         const BATTLE_MODES = VALID_MODES.filter(function (m) { return m !== 'tournament'; });
@@ -237,7 +297,11 @@
                 asymBalanceEnabled: !!asymBalanceEnabled,
                 asymAllowDup: !!asymAllowDup,
                 asymAutoEnd: !!asymAutoEnd,
-                playbackSpeed: playbackSpeed
+                devMode: !!devModeEnabled,
+                playbackSpeed: playbackSpeed,
+                onlineMode: currentMode === 'online' ? onlineRoomMode : null,
+                onlineFormation: currentMode === 'online' ? onlineFormation : null,
+                onlineSeats: currentMode === 'online' ? onlineSeatTeams.slice() : null
             };
         }
 
@@ -285,7 +349,13 @@
             asymBalanceEnabled = r.asymBalanceEnabled !== false;
             asymAllowDup = r.asymAllowDup !== false;
             asymAutoEnd = r.asymAutoEnd === true;
+            devModeEnabled = r.devMode === true;
             playbackSpeed = clampFloat(r.playbackSpeed, 0.2, 10, 1.5);
+            onlineRoomMode = r.onlineMode === 'coop' ? 'coop' : (r.onlineMode === 'ffa' ? 'ffa' : 'relay3');
+            onlineFormation = r.onlineFormation === 'simul' ? 'simul' : 'relay';
+            onlineSeatTeams = Array.isArray(r.onlineSeats) && r.onlineSeats.length
+                ? r.onlineSeats.slice(0, 4)
+                : ['red', 'blue'];
             matchSeed = r.seed >>> 0;
 
             isPaused = false;
@@ -300,6 +370,7 @@
             if (autoEndEl) autoEndEl.checked = asymAutoEnd;
             const allowDupEl = document.getElementById('asymAllowDup');
             if (allowDupEl) allowDupEl.checked = asymAllowDup;
+            if (typeof syncDevModeButton === 'function') syncDevModeButton();
             setControlValue('ffaCount', ffaTeamSize);
             setControlValue('nigePlayerCount', nigeTeamSize);
             setControlValue('brawlPlayerCount', brawlPlayerCount);
@@ -310,17 +381,25 @@
             const speedValueEl = document.getElementById('speedValue');
             if (speedValueEl) speedValueEl.textContent = playbackSpeed.toFixed(1) + 'x';
 
-            setMode(r.mode);
+            // 联机配方回放时不要自动打开大厅/断开房间
+            onlineReplayActive = (r.mode === 'online');
+            try {
+                setMode(r.mode);
+            } finally {
+                onlineReplayActive = false;
+            }
         }
 
         function replayMatch() {
             if (!currentRecipe) return;
+            suppressRecentRecord = true;              // 回放不计入最近对局
             document.getElementById('gameOverOverlay').style.display = 'none';
             applyMatchRecipe(currentRecipe);
             startGame(currentRecipe.seed);
         }
         function startFreshGame() {
             seedInputManual = false;                  // 解除手动锁定
+            suppressRecentRecord = false;
             if (currentMode === 'tournament') setMode('classic');
             document.getElementById('gameOverOverlay').style.display = 'none';
             startGame(newRandomSeed());               // 显式新随机种子
@@ -703,6 +782,7 @@
         const sharedRecipe = decodeRecipeFromUrl();
         if (sharedRecipe) {
             setControlValue('seedInput', sharedRecipe.seed);
+            suppressRecentRecord = true;        // 分享链接属于回放，不计入最近对局
             applyMatchRecipe(sharedRecipe);     // 内含 setMode + renderRoster
             startGame(sharedRecipe.seed);       // 打开链接即自动开局，别人打开即复现
         } else {

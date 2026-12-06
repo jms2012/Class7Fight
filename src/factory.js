@@ -4,6 +4,7 @@
             BAIDAN: BaiDan,
             BAIDANGOD: BaiDanGod,
             MAONAI: MaoNai,
+            MAONAI_FIST: MaoNaiFist,
             HEIDAN: HeiDan,
             SHINIAN: ShiNianZhiHou,
             MABA: MaBa,
@@ -158,17 +159,19 @@
                 const mao = new MaoNai(x, y - 30, color, team, characters.length);
                 mao.hp = 500;
                 mao.maxHp = 500;
+                // 双生形态伤害为本体的 3/4：爪击 40 → 30
+                mao.baseClawDamage = 30;
                 mao.isShuangshengUnit = true;
                 mao.damageGroup = 'SHUANGSHENG';
                 characters.push(mao);
                 created.push(mao);
                 
                 const liu = new LiuChuanChuan(x, y + 30, color, team, characters.length);
-                // 双生羁绊沿用旧数值，独立角色的 1000 血 / 增伤不作用于双生组合
+                // 双生羁绊沿用旧血量；伤害为本体的 3/4：基础 45 → 34、红温 90 → 68
                 liu.hp = 500;
                 liu.maxHp = 500;
-                liu.baseAttack = 30;
-                liu.redHotDamage = 62;
+                liu.baseAttack = 34;
+                liu.redHotDamage = 68;
                 liu.isShuangshengUnit = true;
                 liu.damageGroup = 'SHUANGSHENG';
                 characters.push(liu);
@@ -363,8 +366,9 @@
         }
 
         // 非对称配平：不再使用硬编码的 1v2 / 1v3 倍率表。
-        // 弱势方（人数较少的一队）按「强势方总量 ÷ 弱势方总量」同比放大生命与攻击倍率，
-        // 直到双方总血量、总攻击倍率相等；双生组合的两名成员合计只算 1 个人。
+        // 弱势方（人数较少的一队）按「强势方总量 ÷ 弱势方总量」放大生命与攻击倍率：
+        // 血量按 0.85 次方、攻击按 0.9 次方补偿（均低于线性，避免 1v3/1v4 少人方碾压）。
+        // 后台随机阵容模拟：少人方胜率约 55%–70%（旧公式等额补血时高达 72%–83%，明显过强）。
         function computeAsymBonus(stats) {
             const teams = Object.keys(stats).filter(function (team) {
                 return stats[team] && stats[team].count > 0;
@@ -381,10 +385,15 @@
 
             const weak = stats[weakTeam];
             const strong = stats[strongTeam];
-            const hp = weak.hp > 0 ? strong.hp / weak.hp : 1;
-            // 攻击倍率按人数差的 0.85 次方补偿（接近等额但不完全线性），
-            // 上限 4.0 倍，保证 1v4 / 1v5 仍能正常吃到补偿，只压制极端人数差。
-            const atk = weak.atk > 0 ? Math.pow(strong.atk / weak.atk, 0.85) : 1;
+            // 单人冲阵（1vN）：血量比例^0.85、攻击比例^0.9。
+            // 多人少打多（2vN / 3vN）：多个身体分摊伤害与集火效率更高，补偿再降一档，
+            // 用血量^0.8、攻击^0.85，避免 2v4 / 3v5 变成少人方碾压。
+            const multiWeak = weak.count >= 2;
+            const hpExp = multiWeak ? 0.8 : 0.85;
+            const atkExp = multiWeak ? 0.85 : 0.9;
+            const hp = weak.hp > 0 ? Math.pow(strong.hp / weak.hp, hpExp) : 1;
+            // 攻击上限 4.0 倍，保证极端人数差仍能正常吃到补偿
+            const atk = weak.atk > 0 ? Math.pow(strong.atk / weak.atk, atkExp) : 1;
             return {
                 side: weakTeam,
                 hp: Number.isFinite(hp) ? Math.max(1, hp) : 1,

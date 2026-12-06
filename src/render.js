@@ -946,6 +946,8 @@
 
                     if (char.punishTimer <= 0) {
                         char.punishTimer = 0;
+                        // 罚跑结束后必须再被命中一次，才允许重新罚跑
+                        char.punishRequireHit = true;
                         char.punishTarget = null;
                         char.punishStartAngle = 0;
                         char.punishRunDistance = 0;
@@ -1292,6 +1294,11 @@
                     }
                 } else if (proj.type === 'claw') {
                     proj.life -= gameSpeed * deltaTime;
+                    // 纯视觉爪痕（猫猫拳击破弹幕）：不参与任何伤害/击退判定
+                    if (proj.noHit) {
+                        if (proj.life <= 0) proj.active = false;
+                        continue;
+                    }
                     
                     const angle = Math.atan2(proj.endY - proj.y, proj.endX - proj.x);
                     const cos = Math.cos(angle);
@@ -1315,6 +1322,19 @@
                                 char.vx += Math.cos(knockbackAngle) * 1.5;
                                 char.vy += Math.sin(knockbackAngle) * 1.5;
                                 normalizeVelocity(char);
+
+                                // 猫猫拳：爪痕命中附带减速（与项目现有 slowTimer 口径一致，50% 移速）
+                                if (proj.slowOnHit && proj.slowOnHit > 0) {
+                                    char.slowTimer = Math.max(char.slowTimer || 0, proj.slowOnHit);
+                                    char._ctrlSource = proj.owner;
+                                }
+
+                                // 猫拳·猫奶：爪痕命中叠一层爪印，让后续爪痕越打越痛
+                                if (proj.owner && proj.owner.clawMarkStacks !== undefined) {
+                                    const owner = proj.owner;
+                                    owner.clawMarkStacks = Math.min(owner.clawMarkMax || 8, owner.clawMarkStacks + 1);
+                                    owner.lastClawHitTime = battleNow();
+                                }
 
                                 // 狮王爪击：附加流血（最多 2 层，持续 3 秒）
                                 if (proj.bleed && proj.owner) {
@@ -1576,6 +1596,8 @@
                             showDamageText(char, result.damage, proj.owner);
                             proj.life = 0;
                             proj.hit = true;
+                            // 罚跑结束后再次被命中，解除「需重新命中」限制
+                            char.punishRequireHit = false;
                             
                             if (proj.owner && proj.owner.bulletHitCount !== undefined) {
                                 proj.owner.bulletHitCount++;
@@ -2188,6 +2210,15 @@
             }
             
             updateTeamStats();
+            
+            // 联机车轮战：先补上替补，再做胜负判定
+            if (typeof updateRelayReserves === 'function') updateRelayReserves();
+            
+            // 合作生存：波次推进、救援与胜负判定独立结算，跳过常规全灭判负
+            if (currentMode === 'online' && onlineRoomMode === 'coop' && typeof coopUpdate === 'function') {
+                coopUpdate();
+                return;
+            }
             
             const teamsInPlay = Object.keys(matchTeams).filter(team => matchTeams[team] && matchTeams[team].length > 0);
             const activeTeams = teamsInPlay.filter(team => isTeamActive(team));

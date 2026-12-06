@@ -26,6 +26,15 @@
         let projectiles = [];
         let floatingTexts = [];
         let nigeSpawnQueue = [];
+        // 联机车轮战：当前上场之外的角色队列与出生点
+        let relayState = null;
+        // 联机房间玩法：relay3 = 3v3 对抗；ffa = 3-4 人大乱斗
+        // formation 仅对 relay3 生效：relay = 车轮战；simul = 同时上场
+        let onlineRoomMode = 'relay3';
+        let onlineFormation = 'relay';
+        let onlineSeatTeams = ['red', 'blue'];
+        // 回放联机配方时抑制大厅自动打开/断线
+        let onlineReplayActive = false;
         let nigeLegionCounter = 0;
         let gameOver = false;
         let isPaused = false;
@@ -91,9 +100,17 @@
         
         
         const ROLE_NAME_MAP = Object.fromEntries(ROLE_LIST.map(role => [role.key, role.name]));
+        // 开发者模式：解锁代码中存在、但未进入正式角色池的隐藏单位
+        const DEV_ROLE_LIST = [
+            { key: 'TEST', name: '测试单位', categories: ['特殊'] },
+            { key: 'BANCAO', name: '班草', categories: ['特殊'] }
+        ];
+        DEV_ROLE_LIST.forEach(role => { ROLE_NAME_MAP[role.key] = role.name; });
+        let devModeEnabled = false;
         const CODEX_BY_NAME = Object.fromEntries(CODEX_ENTRIES.map(entry => [entry.name, entry]));
         const ROLE_CATEGORIES = ['全部', '近战', '远程', '召唤', '辅助', '控制', '生存', '爆发', '成长', '双生', '特殊'];
         let activeRoleCategory = '全部';
+        let roleSearchQuery = '';
         let roleCodexExpanded = false;
 
         let selectionState = {
@@ -116,6 +133,8 @@
         // 自定义模式默认是沙盒（不自动结算），勾选后分出胜负时正常弹出结算
         let asymAutoEnd = false;
         let activeSlot = { team: 'red', index: 0 };
+        // 用户点选槽位 / 角色后，右侧栏切换为「角色速查」；换模式或未点选时显示实时战况与最近对局
+        let roleCardPinned = false;
         let matchHandicap = { red: 1, blue: 1, green: 1, yellow: 1 };
         let matchAttackHandicap = { red: 1, blue: 1, green: 1, yellow: 1 };
         
@@ -392,8 +411,10 @@
         const damageTracker = new Map();
         // 本局伤害排行：key = `${team}|${name}` -> { name, team, damage }
         let matchDamage = new Map();
-        // 结算面板当前选中的榜单类型：damage / taken / control / heal / kills
+        // 结算面板当前选中的榜单类型：damage / hp / control / heal / kills
         let currentMatchBoard = 'damage';
+        // 回放 / 分享链接开局不写入「最近对局」
+        let suppressRecentRecord = false;
 
         // 魔怔鸡变身期间 name 会变成模仿对象，统计与文案统一回落到真实角色名
         function getUnitRecordName(unit) {
@@ -561,6 +582,7 @@
             if (currentMode === 'tournament') return [];
             if (currentMode === 'brawl') return ['brawl'];
             if (currentMode === 'straight') return ['red'];
+            if (currentMode === 'online') return onlineSeatTeams.slice();
             return currentMode === 'ffa' ? ['red', 'blue', 'green', 'yellow'] : ['red', 'blue'];
         }
         
@@ -578,6 +600,11 @@
                     return getVisibleTeams().includes(team) ? ffaTeamSize : 0;
                 case 'nigeTeam':
                     return team === 'red' ? nigeTeamSize : 0;
+                case 'online':
+                    if (!onlineSeatTeams.includes(team)) return 0;
+                    if (onlineRoomMode === 'coop') return 2;
+                    if (onlineRoomMode === 'relay3') return 3;
+                    return 1;
                 case 'asym':
                     if (team === 'red') return asymTeamSize.red;
                     if (team === 'blue') return asymTeamSize.blue;
@@ -601,7 +628,7 @@
                 const summary = `红方 ${redCount} 人 vs 蓝方 ${blueCount} 人`;
                 if (redCount === blueCount) return summary;
                 if (!asymBalanceEnabled) return `${summary}（未开启非对称配平）`;
-                return `${summary}（少人方总血量按人数比例补齐；攻击倍率按比例^0.85 补偿，上限 ×4.0；双生组合按 1 人计）`;
+                return `${summary}（少人方按人数比例配平：1vN 血量^0.85 / 攻击^0.9，多人少打多 血量^0.8 / 攻击^0.85；攻击上限 ×4.0；双生组合按 1 人计）`;
             }
             
             if (currentMode === 'ffa') {
@@ -701,17 +728,38 @@
         }
         function startCurrentMode() {
             if (currentMode === 'tournament') { startTournament(); return; }
+            if (currentMode === 'online') {
+                if (typeof openRoomLobby === 'function') openRoomLobby();
+                return;
+            }
+            suppressRecentRecord = false;   // 主动开局计入最近对局
             startGame();
         }
         function renderRoster() {
             const isTour = currentMode === 'tournament';
-            ['slotArea', 'roleCodex', 'rosterHint', 'roleFilter', 'roleGrid'].forEach(function (id) {
+            const isOnline = currentMode === 'online';
+            const hideRoster = isTour || isOnline;
+            const hideIds = ['slotArea', 'roleCodex', 'rosterHint', 'roleFilter', 'roleSearch', 'roleGrid'];
+            hideIds.forEach(function (id) {
                 const el = document.getElementById(id);
-                if (el) el.style.display = isTour ? 'none' : '';
+                if (el) el.style.display = hideRoster ? 'none' : '';
             });
+            // 联机模式隐藏随机配队；其他模式恢复显示（含从联机切回）
+            const randomRow = document.getElementById('randomTeamRow');
+            if (randomRow) randomRow.style.display = isOnline ? 'none' : '';
             const h3 = document.querySelector('.roster-panel h3');
-            if (h3 && !isTour) h3.textContent = '角色选择';
-            if (isTour) { renderTournamentConfig(); return; }
+            if (h3 && !hideRoster) h3.textContent = '角色选择';
+            if (h3 && isOnline) h3.textContent = '联机对战';
+            if (isTour) {
+                renderTournamentConfig();
+                if (typeof renderRightPanel === 'function') renderRightPanel();
+                return;
+            }
+            if (isOnline) {
+                if (typeof renderOnlineModePanel === 'function') renderOnlineModePanel();
+                if (typeof renderRightPanel === 'function') renderRightPanel();
+                return;
+            }
             const usedTeams = getVisibleTeams().filter(team => getTeamSlotCount(team) > 0);
             if (!usedTeams.includes(activeSlot.team) || activeSlot.index >= getTeamSlotCount(activeSlot.team)) {
                 activeSlot = { team: usedTeams[0] || 'red', index: 0 };
@@ -748,7 +796,13 @@
                 const cls = `role-filter-chip${activeRoleCategory === cat ? ' active' : ''}`;
                 return `<button type="button" class="${cls}" onclick="setRoleCategory('${cat}')">${cat}</button>`;
             }).join('');
-            const visibleRoles = ROLE_LIST.filter(role => activeRoleCategory === '全部' || (role.categories && role.categories.includes(activeRoleCategory)));
+            const rosterSource = devModeEnabled ? ROLE_LIST.concat(DEV_ROLE_LIST) : ROLE_LIST;
+            const searchKey = roleSearchQuery.trim().toUpperCase();
+            const visibleRoles = rosterSource.filter(role => {
+                if (activeRoleCategory !== '全部' && !(role.categories && role.categories.includes(activeRoleCategory))) return false;
+                if (!searchKey) return true;
+                return role.name.toUpperCase().includes(searchKey) || role.key.toUpperCase().includes(searchKey);
+            });
             const roleGrid = document.getElementById('roleGrid');
             roleGrid.innerHTML = visibleRoles.map(role => {
                 const isActiveRole = activeRole === role.key;
@@ -767,16 +821,45 @@
             
             document.getElementById('rosterHint').textContent = buildRosterHint(usedTeams);
             renderRoleCodex(activeRole);
+            if (typeof renderRightPanel === 'function') renderRightPanel();
         }
         
         function selectSlot(team, index) {
             activeSlot = { team, index };
+            roleCardPinned = true;
             renderRoster();
         }
         
         function setRoleCategory(category) {
             activeRoleCategory = category;
             renderRoster();
+        }
+
+        function setRoleSearch(value) {
+            roleSearchQuery = String(value || '');
+            renderRoster();
+        }
+
+        // 选中角色后自动跳到下一个空位，减少来回点槽位
+        function findNextEmptySlot(team, index) {
+            const teams = getVisibleTeams().filter(t => getTeamSlotCount(t) > 0);
+            const startTeam = teams.indexOf(team);
+            if (startTeam === -1) return null;
+            const count = getTeamSlotCount(team);
+            for (let i = index + 1; i < count; i++) {
+                if (!selectionState[team][i]) return { team, index: i };
+            }
+            for (let i = 0; i < count; i++) {
+                if (!selectionState[team][i]) return { team, index: i };
+            }
+            for (let k = 1; k < teams.length; k++) {
+                const nextTeam = teams[(startTeam + k) % teams.length];
+                const nextCount = getTeamSlotCount(nextTeam);
+                for (let i = 0; i < nextCount; i++) {
+                    if (!selectionState[nextTeam][i]) return { team: nextTeam, index: i };
+                }
+            }
+            return null;
         }
         
         function assignRole(roleKey) {
@@ -786,6 +869,9 @@
             const slots = selectionState[team];
             
             if (slots[slotIndex] === roleKey) {
+                // 再次点击当前已选角色 = 取消该槽位，方便重新选
+                slots[slotIndex] = null;
+                roleCardPinned = true;
                 renderRoster();
                 return;
             }
@@ -800,6 +886,9 @@
                 slots[otherIndex] = slots[slotIndex] || null;
             }
             slots[slotIndex] = roleKey;
+            const nextEmpty = findNextEmptySlot(team, slotIndex);
+            if (nextEmpty) activeSlot = nextEmpty;
+            roleCardPinned = true;
             renderRoster();
         }
         
@@ -837,6 +926,7 @@
             projectiles = [];
             floatingTexts = [];
             nigeSpawnQueue = [];
+            relayState = null;
             damageTracker.clear();
             matchDamage = new Map();
             matchStats = new Map();
@@ -845,11 +935,9 @@
                 matchDamageEl.style.display = 'none';
                 matchDamageEl.innerHTML = '';
             }
-            // 结算榜单回到默认「伤害」页签
+            // 结算总榜回到默认「伤害 · 降序」
             currentMatchBoard = 'damage';
-            document.querySelectorAll('.board-tab').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.board === 'damage');
-            });
+            matchBoardSortAsc = false;
             gameOver = false;
             isPaused = false;
             matchTeams = {};
@@ -869,6 +957,8 @@
             document.getElementById('endlessHpMul').textContent = '×1.0';
             document.getElementById('endlessAtkMul').textContent = '×1.0';
             document.getElementById('brawlStats').innerHTML = '';
+            const coopStatsEl = document.getElementById('coopStats');
+            if (coopStatsEl) coopStatsEl.style.display = 'none';
             
             const pauseBtn = document.querySelector('button[onclick="togglePause()"]');
             if (pauseBtn) pauseBtn.textContent = '暂停';
@@ -890,6 +980,16 @@
             document.getElementById('brawlControls').classList.toggle('show', mode === 'brawl');
             document.getElementById('straightControls').classList.toggle('show', mode === 'straight');
             document.getElementById('tournamentControls').classList.toggle('show', mode === 'tournament');
+            document.getElementById('onlineControls').classList.toggle('show', mode === 'online');
+            const roomInline = document.getElementById('roomInline');
+            if (roomInline) roomInline.style.display = (mode === 'online' && !onlineReplayActive) ? '' : 'none';
+            // 联机对局由双方各自演算，暂停/种子在联机下没有意义，直接隐藏
+            const pauseBtn = document.getElementById('pauseBtn');
+            if (pauseBtn) pauseBtn.style.display = mode === 'online' ? 'none' : '';
+            const seedControl = document.getElementById('seedControl');
+            if (seedControl) seedControl.style.display = mode === 'online' ? 'none' : '';
+            const copyUrlBtn = document.getElementById('copyUrlBtn');
+            if (copyUrlBtn) copyUrlBtn.style.display = mode === 'online' ? 'none' : '';
             
             const isFfa = mode === 'ffa';
             const isBrawl = mode === 'brawl';
@@ -902,8 +1002,26 @@
             document.getElementById('blueTeamLabel').textContent =
                 mode === 'nigeTeam' ? '军团:' : (mode === 'straight' ? '顺子:' : '蓝方:');
             
-            setTestPanelOpen(mode === 'asym');
+            // 调试面板不再随自定义模式自动弹出，统一由右上角按钮控制
+            setTestPanelOpen(false);
+            const startBtn = document.getElementById('startBattleBtn');
+            if (startBtn) startBtn.style.display = (mode === 'tournament' || mode === 'online') ? 'none' : '';
+            // 联机模式隐藏自动测试入口，避免误触打断房间对局
+            const autoTestBtn = document.getElementById('autoTestBtn');
+            if (autoTestBtn) autoTestBtn.style.display = mode === 'online' ? 'none' : '';
+            // 联机对局没有“再来一局”，统一返回房间结算；联机配方回放仍可继续本地对局
+            const freshGameBtn = document.getElementById('freshGameBtn');
+            if (freshGameBtn) freshGameBtn.style.display = (mode === 'online' && !onlineReplayActive) ? 'none' : '';
+            const roomBtn = document.getElementById('backToRoomBtn');
+            if (roomBtn) roomBtn.style.display = 'none';
+            roleCardPinned = false;
             renderRoster();
+
+            if (mode === 'online') {
+                if (!onlineReplayActive && typeof openRoomLobby === 'function') openRoomLobby();
+            } else if (typeof disconnectRoom === 'function') {
+                disconnectRoom();
+            }
         }
         
         function setAsymTeamSize(side, raw) {
@@ -954,6 +1072,25 @@
             asymAllowDup = e.target.checked;
             renderRoster();
         });
+        
+        const devModeBtn = document.getElementById('devModeBtn');
+        function syncDevModeButton() {
+            if (!devModeBtn) return;
+            devModeBtn.classList.toggle('active', devModeEnabled);
+            devModeBtn.setAttribute('aria-pressed', devModeEnabled ? 'true' : 'false');
+            const label = devModeBtn.querySelector('.dev-fab-label');
+            if (label) label.textContent = devModeEnabled ? '开发者模式 · 开' : '开发者模式';
+            const testBtn = document.getElementById('testPanelBtn');
+            if (testBtn) testBtn.style.display = devModeEnabled ? 'inline-flex' : 'none';
+            // 关闭开发者模式时一并收起调试面板，避免面板留在界面上
+            if (!devModeEnabled && typeof setTestPanelOpen === 'function') setTestPanelOpen(false);
+        }
+        if (devModeBtn) devModeBtn.addEventListener('click', function() {
+            devModeEnabled = !devModeEnabled;
+            syncDevModeButton();
+            renderRoster();
+        });
+        syncDevModeButton();
         
         function distance(x1, y1, x2, y2) {
             return Math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2);

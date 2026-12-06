@@ -85,9 +85,7 @@
             ctx.save();
             ctx.translate(this.x, this.y);
             ctx.fillStyle = '#95a5a6';
-            ctx.beginPath();
-            ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
             ctx.fillStyle = '#2c3e50';
             ctx.font = 'bold 11px Arial';
             ctx.textAlign = 'center';
