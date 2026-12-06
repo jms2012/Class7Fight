@@ -126,22 +126,50 @@
         }
 
         // 与淘汰赛同源：配方 + startGame 重置 rng / 时钟 / 实体，逐帧推进但不绘制
+        // 同样取消超时判定：打平就换种子重赛，直到真的打死一方（MAX_SIM_STEPS 只是防死循环）
         function simulateAutoTestGame(game) {
-            const recipe = makeTournamentRecipe(game.red, game.blue, game.seed);
-            applyMatchRecipe(recipe);
-            startGame(recipe.seed);
-            lastSimWinner = null;
-            let steps = 0;
-            while (!gameOver && steps < MAX_SIM_STEPS) {
-                battleStep++;                          // battleNow 由它派生
-                update();                              // 后台模拟不调用 draw()
-                steps++;
+            const SEED_STEP = 0x9e3779b1;
+            const MAX_REMATCH = 12;
+            const STALL_WINDOW = 600;
+            const STALL_LIMIT = 3;
+            let winner = null;
+            let rematches = 0;
+            while (rematches <= MAX_REMATCH) {
+                const seed = rematches === 0 ? game.seed : ((game.seed + rematches * SEED_STEP) >>> 0);
+                const recipe = makeTournamentRecipe(game.red, game.blue, seed);
+                applyMatchRecipe(recipe);
+                startGame(seed);
+                lastSimWinner = null;
+                let steps = 0;
+                let lastTotal = -1;
+                let stallCount = 0;
+                while (!gameOver && steps < MAX_SIM_STEPS) {
+                    battleStep++;                          // battleNow 由它派生
+                    update();                              // 后台模拟不调用 draw()
+                    steps++;
+                    if (steps % STALL_WINDOW === 0) {
+                        let total = 0;
+                        for (const rec of matchDamage.values()) total += rec.damage;
+                        if (total === lastTotal) {
+                            stallCount++;
+                            if (stallCount >= STALL_LIMIT) break;
+                        } else {
+                            stallCount = 0;
+                            lastTotal = total;
+                        }
+                    }
+                }
+                winner = lastSimWinner;
+                if (winner) break;
+                rematches++;
             }
-            let winner = lastSimWinner;
-            if (!winner) {                             // 超时 / 平局：血量优先，再持平抽签
-                const hr = teamHpNow('red'), hb = teamHpNow('blue');
-                if (hr !== hb) winner = hr > hb ? 'red' : 'blue';
-                else winner = makeTournamentRng(game.seed ^ 0x5bf03635)() < 0.5 ? 'red' : 'blue';
+            if (!winner) {
+                // 极端兜底（40 次重赛仍未分胜负）：按本局有效伤害高者记胜
+                const byDmg = { red: 0, blue: 0 };
+                for (const rec of matchDamage.values()) {
+                    if (rec.team === 'red' || rec.team === 'blue') byDmg[rec.team] += rec.damage;
+                }
+                winner = byDmg.blue > byDmg.red ? 'blue' : 'red';
             }
             return winner;
         }

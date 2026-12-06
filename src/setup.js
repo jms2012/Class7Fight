@@ -42,6 +42,7 @@
             endlessStats = { spawned: 0, killed: 0, elapsedMs: 0 };
             // 开局收起角色速查，右侧回到实时战况，方便观战
             roleCardPinned = false;
+            rolePreviewKey = null;
             if (typeof renderRightPanel === 'function') renderRightPanel();
             document.getElementById('endlessInterval').textContent = '1.00s';
             document.getElementById('endlessHpMul').textContent = '×1.0';
@@ -58,6 +59,9 @@
             } else if (currentMode === 'online' && onlineRoomMode === 'coop') {
                 // 合作生存：玩家 2-4 人 + 同屏敌军，给足活动空间
                 totalSlots = Math.max(4, teams.red ? teams.red.length + 2 : 4);
+            } else if (multiRelayEnabled && (currentMode === '2v2' || currentMode === 'ffa')) {
+                // 非自定义多人车轮战同时只上场 1 人，地图按队伍数量计算
+                totalSlots = currentMode === '2v2' ? 2 : getVisibleTeams().length;
             }
             applyMapSize(computeMapSize(totalSlots));
             
@@ -68,6 +72,22 @@
             const midY = PADDING + mapHeight / 2;
             const topY = PADDING + mapHeight * 0.25;
             const bottomY = PADDING + mapHeight * 0.75;
+
+            // 按当前地图生成区域机制（默认地图为空）
+            if (typeof initMapZones === 'function') initMapZones();
+
+            // 多人车轮战：每队先只生成第 1 人，其余按顺序放入替补队列
+            const startRelayTeams = (positions) => {
+                relayState = { reserve: {}, spawn: {} };
+                Object.keys(positions).forEach((team) => {
+                    const list = teams[team];
+                    if (!list || !list.length) return;
+                    const pos = positions[team];
+                    relayState.reserve[team] = list.slice(1);
+                    relayState.spawn[team] = { x: pos.x, y: pos.y };
+                    spawnTeam([list[0]], team, pos.x, pos.y, 0, matchHandicap[team] || 1);
+                });
+            };
             
             if (currentMode === 'classic') {
                 spawnTeam(teams.red, 'red', leftX, midY, 0, matchHandicap.red);
@@ -107,13 +127,29 @@
                     });
                 }
             } else if (currentMode === '2v2') {
-                spawnTeam(teams.red, 'red', leftX, midY, 70, matchHandicap.red);
-                spawnTeam(teams.blue, 'blue', rightX, midY, 70, matchHandicap.blue);
+                if (multiRelayEnabled) {
+                    startRelayTeams({
+                        red: { x: leftX, y: midY },
+                        blue: { x: rightX, y: midY }
+                    });
+                } else {
+                    spawnTeam(teams.red, 'red', leftX, midY, 70, matchHandicap.red);
+                    spawnTeam(teams.blue, 'blue', rightX, midY, 70, matchHandicap.blue);
+                }
             } else if (currentMode === 'ffa') {
-                spawnTeamRing(teams.red, 'red', leftX, topY, ffaTeamSize > 1 ? 40 : 0, matchHandicap.red);
-                spawnTeamRing(teams.blue, 'blue', rightX, topY, ffaTeamSize > 1 ? 40 : 0, matchHandicap.blue);
-                spawnTeamRing(teams.green, 'green', leftX, bottomY, ffaTeamSize > 1 ? 40 : 0, matchHandicap.green);
-                spawnTeamRing(teams.yellow, 'yellow', rightX, bottomY, ffaTeamSize > 1 ? 40 : 0, matchHandicap.yellow);
+                if (multiRelayEnabled) {
+                    startRelayTeams({
+                        red: { x: leftX, y: topY },
+                        blue: { x: rightX, y: topY },
+                        green: { x: leftX, y: bottomY },
+                        yellow: { x: rightX, y: bottomY }
+                    });
+                } else {
+                    spawnTeamRing(teams.red, 'red', leftX, topY, ffaTeamSize > 1 ? 40 : 0, matchHandicap.red);
+                    spawnTeamRing(teams.blue, 'blue', rightX, topY, ffaTeamSize > 1 ? 40 : 0, matchHandicap.blue);
+                    spawnTeamRing(teams.green, 'green', leftX, bottomY, ffaTeamSize > 1 ? 40 : 0, matchHandicap.green);
+                    spawnTeamRing(teams.yellow, 'yellow', rightX, bottomY, ffaTeamSize > 1 ? 40 : 0, matchHandicap.yellow);
+                }
             } else if (currentMode === 'brawl') {
                 // 每人独立一队，围绕地图中心均匀分布
                 const keys = Object.keys(teams);
@@ -268,17 +304,6 @@
         }
         
         // ===== 本局配方：种子 + 模式 + 阵容，支持重看与 URL 分享 =====
-        const MODE_LABELS = {
-            classic: '经典 1v1',
-            '2v2': '2v2 队伍战',
-            ffa: '4 方混战',
-            nigeTeam: '无限尼格',
-            brawl: '大乱斗',
-            straight: '顺子挑战',
-            asym: '自定义',
-            tournament: '淘汰赛',
-            online: '联机对战'
-        };
         const VALID_MODES = Object.keys(MODE_LABELS);
         const BATTLE_MODES = VALID_MODES.filter(function (m) { return m !== 'tournament'; });
         const RECIPE_TEAM_LENGTHS = { red: 3, blue: 3, green: 3, yellow: 3, brawl: 8 };
@@ -361,7 +386,7 @@
             isPaused = false;
             activeSlot = { team: 'red', index: 0 };
             activeRoleCategory = '全部';
-            roleCodexExpanded = false;
+            rolePreviewKey = null;
 
             // 同步回控件，避免界面显示与配方不一致
             setControlValue('asymRedCount', asymTeamSize.red);
@@ -580,25 +605,71 @@
             highlightSampler = makeHighlightSampler();
             highlightSampler.baseHp.red = teamHpNow('red');
             highlightSampler.baseHp.blue = teamHpNow('blue');
-            lastSimWinner = null;
+
+            // 取消超时判定：胜负只能来自真实击杀。双方同帧全灭（平局）或安全上限内没人死，
+            // 就换种子重赛——不再用「超时比血量 / 抽签」给这场对局下结论。
+            // MAX_SIM_STEPS 只作为单次模拟的防死循环上限（10 分钟），不是胜负依据。
+            const SEED_STEP = 0x9e3779b1;
+            const MAX_REMATCH = 12;                    // 兜底：极端情况下也不让浏览器卡死
+            const STALL_WINDOW = 600;                  // 每 600 步（10 秒）采样一次总伤害
+            const STALL_LIMIT = 3;                     // 连续 3 次零新增伤害 = 僵局，直接换种子
+            let winner = null;
             let steps = 0;
-            while (!gameOver && steps < MAX_SIM_STEPS) {
-                battleStep++;                          // 必须手动推进（battleNow 由它派生）
-                update();                              // 不调用 draw()
-                if (highlightSampler) highlightSampler.onStep(battleStep);
-                steps++;
-            }
-            let winner = lastSimWinner;
-            let decidedBy = winner ? '对战' : null;
-            if (!winner) {                             // 超时/平局：血量优先，再持平抽签
-                const hr = teamHpNow('red'), hb = teamHpNow('blue');
-                if (hr !== hb) {
-                    winner = hr > hb ? 'red' : 'blue';
-                    decidedBy = '超时·血量判定';
-                } else {
-                    winner = makeTournamentRng(m.seed ^ 0x5bf03635)() < 0.5 ? 'red' : 'blue';
-                    decidedBy = '超时·抽签';
+            let rematches = 0;
+            let jittered = false;                      // 是否用过随机种子（打破确定性循环）
+            while (rematches <= MAX_REMATCH) {
+                lastSimWinner = null;
+                steps = 0;
+                let lastTotal = -1;
+                let stallCount = 0;
+                while (!gameOver && steps < MAX_SIM_STEPS) {
+                    battleStep++;                      // 必须手动推进（battleNow 由它派生）
+                    update();                          // 不调用 draw()
+                    if (highlightSampler) highlightSampler.onStep(battleStep);
+                    steps++;
+                    // 僵局检测：长时间没有任何有效伤害，说明这一局结构上打不完，换种子比干等到 10 分钟更划算
+                    if (steps % STALL_WINDOW === 0) {
+                        let total = 0;
+                        for (const rec of matchDamage.values()) total += rec.damage;
+                        if (total === lastTotal) {
+                            stallCount++;
+                            if (stallCount >= STALL_LIMIT) break;
+                        } else {
+                            stallCount = 0;
+                            lastTotal = total;
+                        }
+                    }
                 }
+                winner = lastSimWinner;
+                if (winner) break;
+                rematches++;
+                if (rematches > MAX_REMATCH) break;
+                // 每 10 次重赛掺一次随机种子：纯确定性递增可能在镜像对局里反复打平
+                const nextSeed = (rematches % 10 === 0)
+                    ? newRandomSeed()
+                    : ((m.seed + rematches * SEED_STEP) >>> 0);
+                if (rematches % 10 === 0) jittered = true;
+                const retry = makeTournamentRecipe(m.a, m.b, nextSeed);
+                applyMatchRecipe(retry);
+                startGame(nextSeed);
+                m.recipe = JSON.parse(JSON.stringify(currentRecipe));
+                m.seed = nextSeed;
+                highlightSampler = makeHighlightSampler();
+                highlightSampler.baseHp.red = teamHpNow('red');
+                highlightSampler.baseHp.blue = teamHpNow('blue');
+            }
+            let decidedBy = '击杀';
+            if (!winner) {
+                // MAX_REMATCH 次重赛仍未分胜负：按本局有效伤害高者晋级。
+                // 这是最后的兜底（实战里几乎不会走到），依据仍是战斗数据——不看剩余血量、不抽签。
+                const byDmg = { red: 0, blue: 0 };
+                for (const rec of matchDamage.values()) {
+                    if (rec.team === 'red' || rec.team === 'blue') byDmg[rec.team] += rec.damage;
+                }
+                winner = byDmg.blue > byDmg.red ? 'blue' : 'red';
+                decidedBy = '重赛 ' + rematches + ' 次仍无击杀 · 伤害优先';
+            } else if (rematches > 0) {
+                decidedBy = '击杀 · 重赛 ' + rematches + ' 次' + (jittered ? '（含随机种子）' : '');
             }
             const damage = [...matchDamage.values()].sort(function (x, y) { return y.damage - x.damage; })
                 .map(function (d) { return { name: d.name, team: d.team, damage: Math.round(d.damage) }; });
@@ -711,7 +782,8 @@
                     const winA = m.winner === 'red' ? ' win' : '';
                     const winB = m.winner === 'blue' ? ' win' : '';
                     const d = m.detail;
-                    const meta = d ? ('用时 ' + d.seconds + ' 秒 · ' + d.steps + ' 步 · ' + d.decidedBy) : '模拟中…';
+                    // 不再显示内部步数：观众关心的是"打了多久、怎么决出的"
+                    const meta = d ? ('用时 ' + d.seconds + ' 秒 · ' + d.decidedBy) : '模拟中…';
                     const badges = (d && d.highlights) ? d.highlights.map(function (h) {
                         return '<span class="bm-badge">' + h.label + '</span>';
                     }).join('') : '';

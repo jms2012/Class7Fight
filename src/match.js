@@ -21,7 +21,7 @@
         function getTeamHp(team) {
             if (currentMode === 'nigeTeam' && team === 'blue') return '∞';
             
-            let hp = characters.filter(c => c.team === team && c.hp > 0).reduce((sum, c) => sum + c.hp, 0);
+            let hp = characters.filter(c => c.team === team && c.hp > 0 && !c.isZhuipeiDecoy).reduce((sum, c) => sum + c.hp, 0);
             
             const queue = getTeamQueue(team);
             if (queue && !queue.endless) {
@@ -31,15 +31,16 @@
             return Math.max(0, Math.round(hp));
         }
         
-        // 联机车轮战：场上无人且仍有替补时当帧立即换上下一名，不设等待
+        // 车轮战：场上无人且仍有替补时当帧立即换上下一名，不设等待
         function updateRelayReserves() {
             if (!relayState || !relayState.reserve) return;
-            ['red', 'blue'].forEach(function (team) {
+            Object.keys(relayState.reserve).forEach(function (team) {
                 const reserve = relayState.reserve[team];
                 if (!reserve || reserve.length === 0) return;
                 if (characters.some(function (c) { return c.team === team && c.hp > 0; })) return;
-                const nextKey = reserve.shift();
                 const spawn = relayState.spawn[team];
+                if (!spawn) return;
+                const nextKey = reserve.shift();
                 const created = createFighter(
                     nextKey, team, spawn.x, spawn.y,
                     matchHandicap[team] || 1, matchAttackHandicap[team] || 1
@@ -99,14 +100,15 @@
         let recentMatchRecords = [];
 
         function activeRoleKey() {
+            if (rolePreviewKey) return rolePreviewKey;
             const slots = selectionState[activeSlot.team];
             if (!slots) return null;
             return slots[activeSlot.index] || null;
         }
 
-        // 用户点选角色时显示速查卡，否则显示实时战况 + 最近对局
+        // 用户点选角色 / 悬停角色卡时显示速查卡，否则显示实时战况 + 最近对局
         function renderRightPanel() {
-            const roleKey = roleCardPinned ? activeRoleKey() : null;
+            const roleKey = (roleCardPinned || rolePreviewKey) ? activeRoleKey() : null;
             const rolePanel = document.getElementById('sideRolePanel');
             const livePanel = document.getElementById('sideLivePanel');
             const recentPanel = document.getElementById('sideRecentPanel');

@@ -1,7 +1,124 @@
 // 渲染与逐帧更新：draw / update
+        // 深海遗迹区域绘制：四角热泉（橙色光晕 + 气泡）与中央洋流（青色旋流 + 箭头）
+        function drawMapZones() {
+            if (!mapZones || mapZones.length === 0) return;
+            const t = visualClock / 1000;
+            for (const z of mapZones) {
+                if (z.type === 'vent') {
+                    ctx.save();
+                    const pulse = 0.5 + 0.5 * Math.sin(t * 2 + z.x * 0.05);
+                    const grad = ctx.createRadialGradient(z.x, z.y, z.r * 0.12, z.x, z.y, z.r);
+                    grad.addColorStop(0, `rgba(255, 150, 70, ${0.26 + 0.08 * pulse})`);
+                    grad.addColorStop(0.6, 'rgba(255, 95, 45, 0.12)');
+                    grad.addColorStop(1, 'rgba(255, 60, 30, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = `rgba(255, 165, 95, ${0.3 + 0.28 * pulse})`;
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([5, 7]);
+                    ctx.beginPath();
+                    ctx.arc(z.x, z.y, z.r * (0.88 + 0.06 * pulse), 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.fillStyle = 'rgba(255, 205, 150, 0.6)';
+                    for (let i = 0; i < 5; i++) {
+                        const a = t * 0.9 + i * 1.7;
+                        const rr = z.r * (0.18 + 0.14 * i);
+                        const bx = z.x + Math.cos(a * 1.3) * rr;
+                        const by = z.y + Math.sin(a) * rr * 0.6;
+                        ctx.beginPath();
+                        ctx.arc(bx, by, 1.5 + (i % 2), 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                } else if (z.type === 'current') {
+                    ctx.save();
+                    const grad = ctx.createRadialGradient(z.x, z.y, z.r * 0.1, z.x, z.y, z.r);
+                    grad.addColorStop(0, 'rgba(95, 215, 255, 0.18)');
+                    grad.addColorStop(0.7, 'rgba(60, 150, 255, 0.10)');
+                    grad.addColorStop(1, 'rgba(40, 110, 220, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(120, 220, 255, 0.32)';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([8, 8]);
+                    ctx.beginPath();
+                    ctx.arc(z.x, z.y, z.r * 0.92, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.strokeStyle = 'rgba(160, 235, 255, 0.55)';
+                    ctx.lineWidth = 3;
+                    ctx.lineCap = 'round';
+                    for (let i = 0; i < 3; i++) {
+                        const a = t * 0.9 + i * Math.PI * 2 / 3;
+                        const rr = z.r * 0.58;
+                        const ax = z.x + Math.cos(a) * rr;
+                        const ay = z.y + Math.sin(a) * rr;
+                        ctx.beginPath();
+                        ctx.moveTo(ax - Math.cos(a + 0.5) * 7, ay - Math.sin(a + 0.5) * 7);
+                        ctx.lineTo(ax, ay);
+                        ctx.lineTo(ax - Math.cos(a - 0.5) * 7, ay - Math.sin(a - 0.5) * 7);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+            }
+        }
+
         function draw() {
-            ctx.fillStyle = '#fff';
+            // 深色竞技战场：渐变底 + 网格 + 中心圆环 + 暗角
+            const arenaBg = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+            arenaBg.addColorStop(0, '#101c33');
+            arenaBg.addColorStop(0.55, '#0b1526');
+            arenaBg.addColorStop(1, '#070e1a');
+            ctx.fillStyle = arenaBg;
             ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(110, 155, 240, 0.09)';
+            ctx.lineWidth = 1;
+            const gridStep = 40;
+            for (let gx = gridStep; gx < WIDTH; gx += gridStep) {
+                ctx.beginPath();
+                ctx.moveTo(gx + 0.5, 0);
+                ctx.lineTo(gx + 0.5, HEIGHT);
+                ctx.stroke();
+            }
+            for (let gy = gridStep; gy < HEIGHT; gy += gridStep) {
+                ctx.beginPath();
+                ctx.moveTo(0, gy + 0.5);
+                ctx.lineTo(WIDTH, gy + 0.5);
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = 'rgba(95, 145, 235, 0.18)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(WIDTH / 2, HEIGHT / 2, Math.min(WIDTH, HEIGHT) * 0.16, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(WIDTH / 2, 0);
+            ctx.lineTo(WIDTH / 2, HEIGHT);
+            ctx.strokeStyle = 'rgba(95, 145, 235, 0.07)';
+            ctx.stroke();
+
+            const arenaVignette = ctx.createRadialGradient(
+                WIDTH / 2, HEIGHT / 2, Math.min(WIDTH, HEIGHT) * 0.32,
+                WIDTH / 2, HEIGHT / 2, Math.max(WIDTH, HEIGHT) * 0.72
+            );
+            arenaVignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+            arenaVignette.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
+            ctx.fillStyle = arenaVignette;
+            ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+            ctx.strokeStyle = 'rgba(90, 150, 255, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(1, 1, WIDTH - 2, HEIGHT - 2);
+            ctx.restore();
             
             if (immersiveMode) {
                 const aliveChars = characters.filter(c => c.hp > 0);
@@ -30,6 +147,9 @@
             ctx.lineTo(WIDTH / 2, HEIGHT - PADDING);
             ctx.stroke();
             ctx.setLineDash([]);
+
+            // 地图区域机制绘制在角色下方
+            drawMapZones();
 
             // 粉笔灰领域属于地面层：独立于角色自身 draw()，也不受 hp<=0 限制，
             // 白蛋阵亡后仍显示到 life 归零
@@ -384,7 +504,7 @@
                         ctx.fillStyle = split.color || char.color;
                         ctx.fillRect(-splitHalf, -splitHalf, splitHalf * 2, splitHalf * 2);
                         
-                        ctx.fillStyle = '#000';
+                        ctx.fillStyle = ARENA_TEXT;
                         ctx.font = 'bold 8px Arial';
                         ctx.textAlign = 'center';
                         ctx.fillText(`${Math.round(split.hp)}/${split.maxHp}`, 0, -splitHalf - 3);
@@ -612,6 +732,45 @@
                 if (typeof char.draw === 'function') char.draw(ctx);
                 }
             }
+
+            // 深海遗迹洋流加速：给处于洋流区的角色加青色速度环、拖尾箭头与「加速 ×1.35」标记
+            if (mapZones && mapZones.length) {
+                for (const char of characters) {
+                    if (char.hp <= 0) continue;
+                    if (getMapSpeedMultiplier(char) <= 1) continue;
+                    ctx.save();
+                    ctx.translate(char.x, char.y);
+                    ctx.strokeStyle = 'rgba(120, 225, 255, 0.8)';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([6, 5]);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, char.radius + 7, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    const mag = Math.hypot(char.vx, char.vy);
+                    if (mag > 0.001) {
+                        const a = Math.atan2(char.vy, char.vx);
+                        ctx.strokeStyle = 'rgba(170, 240, 255, 0.85)';
+                        ctx.lineWidth = 2;
+                        ctx.lineCap = 'round';
+                        for (let i = 1; i <= 2; i++) {
+                            const bx = -Math.cos(a) * (char.radius + 6 + i * 5);
+                            const by = -Math.sin(a) * (char.radius + 6 + i * 5);
+                            ctx.beginPath();
+                            ctx.moveTo(bx - Math.cos(a + 0.5) * 4, by - Math.sin(a + 0.5) * 4);
+                            ctx.lineTo(bx, by);
+                            ctx.lineTo(bx - Math.cos(a - 0.5) * 4, by - Math.sin(a - 0.5) * 4);
+                            ctx.stroke();
+                        }
+                    }
+                    ctx.fillStyle = 'rgba(160, 235, 255, 0.95)';
+                    ctx.font = 'bold 10px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'top';
+                    ctx.fillText('加速 ×1.35', 0, char.radius + 10);
+                    ctx.restore();
+                }
+            }
             
             for (const ft of floatingTexts) {
                 ctx.save();
@@ -832,7 +991,6 @@
                         }
                     }
                 }
-                if (char.mabaBounceCd > 0) char.mabaBounceCd = Math.max(0, char.mabaBounceCd - gameSpeed * deltaTime);
                 // 尼格粉笔加速：敌人速度×2 到期后还原（与马八易伤互斥，不会互相覆盖 currentSpeed）
                 if (char.nigeSpeedTimer > 0) {
                     char.nigeSpeedTimer = Math.max(0, char.nigeSpeedTimer - gameSpeed * deltaTime);
@@ -1008,7 +1166,7 @@
 
             resolveSameTeamCollisions();
 
-            // 自由·马八易伤：敌人速度×10 期间撞墙 / 撞角色时受反弹伤害（带 0.5 秒冷却，防贴身连刷）
+            // 自由·马八易伤：敌人速度×10 期间撞墙 / 撞角色时受反弹伤害（无冷却，每次接触立即结算）
             for (const char of characters) {
                 if (char.hp <= 0 || !(char.mabaRushTimer > 0)) continue;
                 const left = PADDING + char.radius, right = WIDTH - PADDING - char.radius;
@@ -1019,8 +1177,6 @@
                 const hitChar = !!char._mabaCharContact;
                 if (!hitWall && !hitChar) continue;
                 char._mabaCharContact = false;
-                if (char.mabaBounceCd > 0) continue;
-                char.mabaBounceCd = char.mabaBounceDamage ? (char.mabaRushOwner ? char.mabaRushOwner.bounceCooldown : 0.5) : 0.5;
                 const dmg = char.mabaBounceDamage || 40;
                 const owner = char.mabaRushOwner || null;
                 char._hpBefore = char.hp;
@@ -1227,6 +1383,17 @@
                         if (!isOwner && checkCircleSquareCollision(proj.x, proj.y, proj.radius, char.x, char.y, char.radius)) {
                             const result = char.takeDamage(proj.damage, proj.owner, floatingTexts);
                             showDamageText(char, result.damage, proj.owner);
+
+                            // 班草·蜜蜂飞针：按百分比减速 + 命中计数（同一目标 3 次后蜜蜂自耗）
+                            if (proj.bugKind && proj.owner && typeof proj.owner.onBugProjectileHit === 'function') {
+                                proj.owner.onBugProjectileHit(char, proj);
+                            }
+                            if (proj.slowPct > 0) {
+                                char.slowPctValue = Math.max(char.slowPctValue || 0, proj.slowPct);
+                                char.slowPctUntil = Math.max(char.slowPctUntil || 0, battleNow() + proj.slowDuration / gameSpeed);
+                                char._ctrlSource = proj.owner;
+                                if (proj.owner) recordControl(proj.owner, char, proj.slowDuration / 1000);
+                            }
 
                             // 娃哈哈「逼人背书」：单词卡命中后把目标的技能时间推到未来，1.5 游戏秒内无法起手
                             if (proj.wahahaCard && char.hp > 0 && proj.owner) {
@@ -2209,6 +2376,8 @@
                 return;
             }
             
+            // 深海遗迹：热泉持续伤害（在结算队伍血量与胜负前生效）
+            if (typeof updateMapZoneDamage === 'function') updateMapZoneDamage();
             updateTeamStats();
             
             // 联机车轮战：先补上替补，再做胜负判定

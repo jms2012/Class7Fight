@@ -16,6 +16,38 @@ const RATE_LIMIT_PER_SEC = 20;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 5;
 const ROLE_KEY_RE = /^[A-Z0-9_]{2,32}$/;
+// WebSocket 来源校验：默认只允许同源；跨站部署用 ALLOWED_ORIGINS 显式放行
+function normalizeOrigin(value) {
+    if (!value) return '';
+    try {
+        const u = new URL(String(value));
+        return u.protocol + '//' + u.host;
+    } catch (e) {
+        return '';
+    }
+}
+function isSameOriginAsRequest(origin, req) {
+    try {
+        return new URL(origin).host.toLowerCase() === String(req.headers.host || '').toLowerCase();
+    } catch (e) {
+        return false;
+    }
+}
+function isAllowedWebSocketOrigin(req) {
+    const origin = req.headers.origin;
+    if (!origin) return true;                       // 非浏览器客户端没有 Origin
+    if (origin === 'null') return ALLOW_NULL_ORIGIN; // file:// / 沙箱 iframe
+    const normalized = normalizeOrigin(origin);
+    if (!normalized) return false;
+    return ALLOWED_ORIGINS.has(normalized) || isSameOriginAsRequest(origin, req);
+}
+const ALLOWED_ORIGINS = new Set(
+    String(process.env.ALLOWED_ORIGINS || '')
+        .split(',')
+        .map(function (s) { return normalizeOrigin(s.trim()); })
+        .filter(Boolean)
+);
+const ALLOW_NULL_ORIGIN = process.env.ALLOW_NULL_ORIGIN === '1';
 // 断线重连宽限期与资源上限
 const RECONNECT_GRACE_MS = 30 * 1000;
 const GRACE_SWEEP_MS = 5 * 1000;
@@ -24,7 +56,8 @@ const MAX_CONNECTIONS = 500;
 const MAX_CONNECTIONS_PER_IP = 8;
 const MAX_ROOMS_PER_IP = 5;
 const MAX_LOBBY_LIST = 50;
-const DEV_ROLE_KEYS = new Set(['TEST', 'BANCAO']);
+// 联机禁用的开发/测试单位；班草 / 坠培已转正，允许在联机选用
+const DEV_ROLE_KEYS = new Set(['TEST']);
 
 // 联机房间：席位、模式与快捷交流
 const SEAT_IDS = ['red', 'blue', 'green', 'yellow'];
@@ -144,6 +177,11 @@ const rooms = new Map();
 const wss = new WebSocketServer({ noServer: true });
 
 server.on('upgrade', function (req, socket, head) {
+    if (!isAllowedWebSocketOrigin(req)) {
+        socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+        socket.destroy();
+        return;
+    }
     let pathname;
     try {
         pathname = new URL(req.url, 'http://localhost').pathname;
@@ -662,17 +700,19 @@ function handleMessage(ws, msg) {
     if (msg.t === 'matchEnd') {
         if (room.phase !== 'battle' && room.phase !== 'result') return;
         const seats = seatsOf(room);
-        if (msg.winner !== 'draw' && seats.indexOf(msg.winner) === -1) return;
+        if (msg.winner !== 'draw' && seats.indexOf(msg.winner) === -1) return sendError(ws, '无效的结算结果');
+        // 每个席位只接受一次上报，防止结算后重复提交篡改房间结果
+        if (room.reports[side]) return sendError(ws, '你已经提交过本局结果');
         room.reports[side] = msg.winner;
-        // 全员结果核对：先按先到结果展示，出现分歧时标记为冲突
+        room.phase = 'result';
+        room.lastActivity = Date.now();
+        // 只有全员上报后才裁定胜负：一致则采用，分歧标记冲突。
+        // 未齐时 room.winner 保持 null —— 不把先到者的单方结果当成房间结果广播给对手
+        // （否则先上报的客户端可以单方面决定显示结果）；客户端此时显示自己本地模拟的结果。
         const values = seats.map(function (seat) { return room.reports[seat]; });
         if (values.every(Boolean)) {
             room.winner = values.every(function (v) { return v === values[0]; }) ? values[0] : 'conflict';
-        } else {
-            room.winner = room.reports[side] || room.winner || null;
         }
-        room.phase = 'result';
-        room.lastActivity = Date.now();
         broadcastRoom(room);
         return;
     }

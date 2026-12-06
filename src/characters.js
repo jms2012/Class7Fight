@@ -154,13 +154,13 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.textAlign = 'center';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
@@ -172,7 +172,7 @@
                 ctx.fillStyle = '#f39c12';
                 ctx.fillRect(-chargeWidth/2, -this.radius - 30, chargeWidth * (this.chargeLevel / this.maxCharge), chargeHeight);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.textAlign = 'center';
                 ctx.fillText(`${this.chargeLevel}/${this.maxCharge}`, 0, -this.radius - 28);
@@ -370,13 +370,13 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.textAlign = 'center';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
@@ -638,7 +638,7 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
@@ -910,7 +910,7 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
@@ -1273,7 +1273,7 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
@@ -1695,15 +1695,6 @@
             // 已取消绘制：蓄力进度环、蓄力期间的动作名（下一次攻击类型）、汉堡技能冷却倒计时
             // 机制本身保留（0.8 / 1.2 秒蓄力、随机三选一、每 9 秒汉堡），只是不再提前透露信息
             drawStatusOverlay(ctx) {
-                if (this.burgerBuffActive) {
-                    ctx.globalAlpha = 0.75;
-                    ctx.strokeStyle = '#e67e22';
-                    ctx.lineWidth = 4;
-                    ctx.beginPath();
-                    ctx.arc(0, 0, this.radius + 10, 0, Math.PI * 2);
-                    ctx.stroke();
-                    ctx.globalAlpha = 1;
-                }
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
@@ -1724,11 +1715,7 @@
                 this.drawStatusOverlay(ctx);
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
-                ctx.fillStyle = '#f1c40f';
-                ctx.strokeStyle = '#f39c12';
-                ctx.lineWidth = 3;
-                ctx.strokeRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
@@ -1977,13 +1964,13 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.textAlign = 'center';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
@@ -2340,13 +2327,13 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.textAlign = 'center';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
@@ -2590,13 +2577,13 @@
                     ctx.stroke();
                 }
 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.fillText(`${Math.round(this.hp)}/${Math.round(this.maxHp)}`, 0, -this.radius - 15);
 
@@ -3011,13 +2998,13 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.textAlign = 'center';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
@@ -3229,7 +3216,7 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
@@ -3699,7 +3686,7 @@
                     ctx.fillStyle = this.color;
                     ctx.fillRect(-this.radius * 0.7, -this.radius * 0.7, this.radius * 1.4, this.radius * 1.4);
                     
-                    ctx.fillStyle = '#000';
+                    ctx.fillStyle = ARENA_TEXT;
                     ctx.font = 'bold 8px Arial';
                     ctx.textAlign = 'center';
                     ctx.fillText(`${Math.round(split.hp)}/${split.maxHp}`, 0, -this.radius * 0.7 - 3);
@@ -3714,7 +3701,7 @@
                 
                 // 名字/血量统一在本体 draw() 内绘制：普通出场也要画，不能只在 as 魔怔鸡形态时画。
                 // 文字基线与位置对齐全角色标准（bottom，-radius-5 / -radius-15），避免偏移。
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
@@ -3749,7 +3736,7 @@
                 this.target = null;
                 this.lastAttackTime = battleNow();
                 this.attackInterval = 2500;        // 冲撞间隔 2.5 游戏秒
-                this.chargeDamage = 60;            // 冲撞直接伤害
+                this.chargeDamage = 30;            // 冲撞直接伤害
                 this.chargeDuration = 600;         // 单次冲撞持续 0.6 游戏秒
                 this.isCharging = false;
                 this.chargeStartTime = 0;
@@ -3760,8 +3747,7 @@
                 // 被撞敌人的易伤状态参数
                 this.rushDuration = 2;             // 速度×10 持续 2 游戏秒
                 this.rushSpeedMul = 10;
-                this.bounceDamage = 40;            // 反弹伤害
-                this.bounceCooldown = 0.5;         // 同一目标反弹伤害冷却 0.5 游戏秒
+                this.bounceDamage = 30;            // 反弹伤害
 
                 // 技能：直线高速冲刺画出完整路径，停下等待后整条线段爆炸
                 this.skillCooldown = 8000;         // 8 游戏秒
@@ -3812,17 +3798,12 @@
             // 给被撞敌人挂「速度×10 + 反弹易伤」：放大 vx/vy 模长并同步 currentSpeed，
             // 这样 reflectVelocity / normalizeVelocity 都会把 10 倍速度维持到状态结束。
             applyRush(c) {
-                if (c.mabaRushTimer > 0) return;   // 已在易伤期，只刷新不重复放大
-                // 若目标正带着尼格粉笔的 ×2 加速，先还原再套用马八 ×10，
-                // 避免两个状态各自保存/还原 currentSpeed 造成速度残留。
-                if (c.nigeSpeedTimer > 0) {
-                    if (Number.isFinite(c.nigeOrigSpeed)) c.currentSpeed = c.nigeOrigSpeed;
-                    c.nigeOrigSpeed = null;
-                    c.nigeSpeedTimer = 0;
-                    normalizeVelocity(c);
-                }
-                c.mabaOrigSpeed = c.currentSpeed || c.speed;
-                c.currentSpeed = c.speed * this.rushSpeedMul;
+                // 撞击先清除对方所有速度效果，避免粉笔 ×2、减速、时间衰老等与 ×10 互相覆盖
+                clearSpeedEffects(c);
+                const base = [c.currentSpeed, c.speed, c.baseSpeed, BASE_SPEED]
+                    .find(v => Number.isFinite(v) && v > 0) || BASE_SPEED;
+                c.mabaOrigSpeed = base;
+                c.currentSpeed = base * this.rushSpeedMul;
                 const mag = Math.hypot(c.vx, c.vy);
                 if (mag > 0.001) {
                     c.vx = (c.vx / mag) * c.currentSpeed;
@@ -3833,7 +3814,6 @@
                     c.vy = Math.sin(a) * c.currentSpeed;
                 }
                 c.mabaRushTimer = this.rushDuration;
-                c.mabaBounceCd = this.bounceCooldown;   // 命中当帧不触发反弹，被弹开后再撞才算
                 c.mabaBounceDamage = this.bounceDamage;
                 c.mabaRushOwner = this;
             }
@@ -4056,7 +4036,7 @@
                     ctx.arc(0, 0, this.radius + 4, 0, Math.PI * 2);
                     ctx.stroke();
                 }
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
@@ -4204,18 +4184,18 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.textAlign = 'center';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.textAlign = 'center';
                 ctx.fillText(`伤害: ${this.currentDamage}`, 0, -this.radius - 25);
@@ -4423,12 +4403,12 @@
                 ctx.translate(this.x, this.y);
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
                 ctx.restore();
@@ -4785,13 +4765,13 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.textAlign = 'center';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
@@ -4802,7 +4782,7 @@
                 ctx.textBaseline = 'top';
                 let line = 0;
                 const nextY = () => this.radius + 6 + (line++) * 12;
-                ctx.fillStyle = '#2c3e50';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 9px Arial';
                 ctx.fillText(`漏洞 ${this.bugCount || 0}`, 0, nextY());
                 if (this.optimizationTimer > 0) {
@@ -5080,13 +5060,13 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
                 
@@ -5195,13 +5175,13 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.textAlign = 'center';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
@@ -5530,13 +5510,13 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.textAlign = 'center';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
@@ -5725,13 +5705,13 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
@@ -5913,13 +5893,13 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.textAlign = 'center';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
@@ -6114,8 +6094,12 @@
             applyChalkSpeed(c) {
                 if (!c || c === this || c.hp <= 0 || c.team === this.team || c.mabaRushTimer > 0) return;
                 if (c.nigeSpeedTimer > 0) { c.nigeSpeedTimer = this.chalkSpeedDuration; return; }
-                c.nigeOrigSpeed = c.currentSpeed || c.speed;
-                c.currentSpeed = c.speed * this.chalkSpeedMul;
+                // 部分角色（如十年之后）没有 speed 字段，只有 baseSpeed/currentSpeed；
+                // 直接用 c.speed 会算出 NaN，速度与坐标随后被污染，人会被“打到场外”消失。
+                const baseSpeed = [c.currentSpeed, c.speed, c.baseSpeed, BASE_SPEED]
+                    .find(v => Number.isFinite(v) && v > 0) || BASE_SPEED;
+                c.nigeOrigSpeed = baseSpeed;
+                c.currentSpeed = baseSpeed * this.chalkSpeedMul;
                 const mag = Math.hypot(c.vx, c.vy);
                 if (mag > 0.001) {
                     c.vx = (c.vx / mag) * c.currentSpeed;
@@ -6218,7 +6202,7 @@
                     ctx.stroke();
                 }
                 ctx.globalAlpha = 1;
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
@@ -6561,7 +6545,7 @@
                     
                     // 名字/血量位置与全角色标准对齐：名字在上方 -radius-5、血量在上方 -radius-15，
                     // 均用 bottom 基线。之前血量画在角色下方（top 基线，+radius+5），整体向下偏移。
-                    ctx.fillStyle = '#000';
+                    ctx.fillStyle = ARENA_TEXT;
                     ctx.font = 'bold 11px Arial';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'bottom';
@@ -6613,6 +6597,87 @@
             return pet;
         }
         
+        // ===== 召唤物通用受击钩子 =====
+        // 渲染核心对 char.splits 的扣血是直接 `split.hp -= dmg`，这里用属性拦截器统一接管：
+        // 1) 支持硬壳减伤；2) 把「实际承受伤害」回传给主人，用于虫卵/速度势能等累计。
+        // 只作用于显式挂了钩子的分身，对现有马八分身 / 旧小动物零影响。
+        function attachSplitDamageHook(split, owner, callbackName, reduction) {
+            Object.defineProperty(split, 'hp', {
+                configurable: true,
+                enumerable: true,
+                get: function () { return this._hp; },
+                set: function (v) {
+                    if (v < this._hp) {
+                        const before = this._hp;
+                        let dmg = before - v;
+                        if (reduction > 0) dmg *= 1 - reduction;
+                        // 实际承受伤害：溢出部分（致命一击的超额伤害）不重复计入累计
+                        const actual = Math.min(before, dmg);
+                        this._hp = Math.max(0, before - dmg);
+                        if (owner && typeof owner[callbackName] === 'function') owner[callbackName](this, actual);
+                    } else {
+                        this._hp = v;
+                    }
+                }
+            });
+        }
+
+        // 点到线段的最短距离：突刺 / 贯穿判定用，避免只按终点命中导致“穿过目标不算”。
+        function pointSegmentDistance(px, py, x1, y1, x2, y2) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const lenSq = dx * dx + dy * dy;
+            if (lenSq < 0.0001) return Math.hypot(px - x1, py - y1);
+            let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+        }
+
+        // 班草的小昆虫（新方案）：蚂蚁近战 / 蜜蜂远程 / 瓢虫肉盾，各带一个自动触发的本能。
+        const BUG_SPECIES = {
+            ant:     { label: '蚂蚁', color: '#8e44ad', hp: 70,  interval: 900,  damage: 12, mode: 'melee'  },
+            bee:     { label: '蜜蜂', color: '#f1c40f', hp: 60,  interval: 1400, damage: 16, mode: 'ranged' },
+            ladybug: { label: '瓢虫', color: '#c0392b', hp: 100, interval: 2200, damage: 22, mode: 'ram', damageReduction: 0.3 }
+        };
+
+        function pickBugSpeciesKey() {
+            const keys = Object.keys(BUG_SPECIES);
+            return keys[Math.floor(rng() * keys.length)];
+        }
+
+        // 小昆虫分身：随机漫游、按物种方式攻击；受击走 attachSplitDamageHook（瓢虫硬壳）。
+        function createBugSplit(owner, speciesKey, isNeutral) {
+            const spec = BUG_SPECIES[speciesKey] || BUG_SPECIES.ant;
+            const angle = rng() * Math.PI * 2;
+            const dist = isNeutral ? 150 : 40;
+            const split = {
+                isPet: true,
+                isBug: true,
+                isNeutralPet: isNeutral,
+                speciesKey: speciesKey,
+                species: spec,
+                name: (isNeutral ? '野生' : '班草的') + spec.label,
+                color: isNeutral ? '#7f8c8d' : spec.color,
+                x: owner.x + Math.cos(angle) * dist,
+                y: owner.y + Math.sin(angle) * dist,
+                vx: Math.cos(angle) * 0.5,
+                vy: Math.sin(angle) * 0.5,
+                _hp: spec.hp,
+                maxHp: spec.hp,
+                team: owner.team,
+                owner: owner,
+                lastAttackTime: battleNow(),
+                beeHits: new Map()
+            };
+            attachSplitDamageHook(split, owner, 'onBugDamage', spec.damageReduction || 0);
+            split._baseMaxHp = spec.hp;
+            applyMatchHandicap(split);
+            split._hp = split.maxHp;
+            return split;
+        }
+
+        // 班草（重做版）：近战掏取生命与增益 → 虫卵 → 孵化小昆虫 → 大招召回自爆。
+        // 小昆虫用 splits 承载：弹幕命中不消耗继续飞行，与马八分身同构。
         class BanCao {
             constructor(x, y, color, team, id) {
                 this.x = x;
@@ -6625,163 +6690,361 @@
                 this.hp = 1000;
                 this.maxHp = 1000;
                 this.speed = BASE_SPEED;
-                
+
                 this.moveAngle = rng() * Math.PI * 2;
                 this.vx = Math.cos(this.moveAngle) * this.speed;
                 this.vy = Math.sin(this.moveAngle) * this.speed;
                 normalizeVelocity(this);
-                
+
                 this.attackInterval = 1300;
                 this.lastAttackTime = battleNow();
-                
-                this.spawnedNeutral = false;
-                this.summonUnlocked = false;
-                this.summonInterval = 5000;
-                this.lastSummonTime = 0;
-                this.maxPets = 3;
-                this.splits = [];
                 this.target = null;
+
+                // 虫卵资源 / 小昆虫
+                this.eggs = 0;
+                this.eggCapacity = 3;
+                this.petCap = 2;
+                this.splits = [];
+                this.spawnedNeutral = false;
+
+                // 技能冷却
+                this.stealCooldown = 6000;
+                this.lastStealTime = battleNow() - this.stealCooldown / gameSpeed;
+                this.hatchCooldown = 4000;
+                this.lastHatchTime = battleNow() - this.hatchCooldown / gameSpeed;
+                this.ultCooldown = 18000;
+                this.lastUltTime = battleNow() - this.ultCooldown / gameSpeed;
+                this.lastStealBuffTime = -Infinity;
+
+                // 掏取突进状态
+                this.isStealing = false;
+                this.stealStart = 0;
+                this.stealDuration = 220;
+                this.stealFromX = x;
+                this.stealFromY = y;
+                this.stealToX = x;
+                this.stealToY = y;
+                this.stealTarget = null;
+                this.stealGuardUntil = 0;
             }
-            
+
             update(allChars, projList, floatTexts) {
-                if (this.hp <= 0) return;
-                
-                if (!this.spawnedNeutral) this.spawnNeutralPet();
-                if (this.summonUnlocked) this.trySummonPets();
-                
+                if (this.hp <= 0) {
+                    this.splits = [];
+                    this.eggs = 0;
+                    return;
+                }
+                if (!this.spawnedNeutral) this.spawnNeutralBug();
+                this.updateSplits(allChars, projList, floatTexts);
+                this.updateSteal(allChars, floatTexts);
                 this.tryAttack(allChars, projList);
-                this.updateSplits(allChars, projList);
-                this.checkCollision(allChars);
-                this.move();
+                if (!this.isStealing) {
+                    this.trySteal(allChars, floatTexts);
+                    this.tryHatch(floatTexts);
+                    this.tryUltimate(allChars, floatTexts);
+                    this.checkCollision(allChars);
+                    this.move();
+                }
             }
-            
-            spawnNeutralPet() {
+
+            // 被动：入场生成 1 只中立小昆虫，被击杀后掉落 1 枚虫卵
+            spawnNeutralBug() {
                 this.spawnedNeutral = true;
-                const pet = createPetSplit(this, pickPetSpeciesKey(), true);
+                const bug = createBugSplit(this, pickBugSpeciesKey(), true);
                 for (let i = 0; i < 20; i++) {
                     const px = PADDING + 40 + rng() * (WIDTH - PADDING * 2 - 80);
                     const py = PADDING + 40 + rng() * (HEIGHT - PADDING * 2 - 80);
                     if (Math.hypot(px - this.x, py - this.y) >= 150) {
-                        pet.x = px;
-                        pet.y = py;
+                        bug.x = px;
+                        bug.y = py;
                         break;
                     }
                 }
-                this.splits.push(pet);
+                this.splits.push(bug);
             }
-            
-            alivePetCount() {
-                let count = 0;
-                for (const pet of this.splits) {
-                    if (!pet.isNeutralPet && pet.hp > 0) count++;
+
+            onBugDamage(bug, dmg) {
+                // 瓢虫硬壳已在 attachSplitDamageHook 中减免；这里预留给后续被动扩展。
+            }
+
+            aliveBugCount() {
+                let n = 0;
+                for (const bug of this.splits) {
+                    if (!bug.isNeutralPet && bug.hp > 0) n++;
                 }
-                return count;
+                return n;
             }
-            
-            trySummonPets() {
+
+            addEgg(n, floatTexts) {
+                let added = 0;
+                let healed = 0;
+                for (let i = 0; i < n; i++) {
+                    if (this.eggs < this.eggCapacity) {
+                        this.eggs++;
+                        added++;
+                    } else {
+                        const heal = Math.min(40, this.maxHp - this.hp);
+                        if (heal > 0) {
+                            this.hp += heal;
+                            healed += heal;
+                        }
+                    }
+                }
+                // 满卵转治疗只走通用的绿色回血飘字（showDamageText 自带合并），不再另写文案：
+                // 治疗在项目里统一是绿色 +N，重复播报「+40 治疗」属于同帧同事件的冗余信息。
+                if (healed > 0) showDamageText(this, -healed, this);
+                // 一次调用只弹一条「虫卵 +N」：旧实现（掏取 + 偷增益、大招多目标）会在同一帧、
+                // 同一坐标叠出几条完全重合的「虫卵 +1」，玩家只看到一团加粗的字，属于无用特效。
+                if (floatTexts && added > 0) {
+                    floatTexts.push({
+                        x: this.x, y: this.y - 40, text: `虫卵 +${added}`, color: '#f1c40f',
+                        alpha: 1, vy: -0.5, life: 1, initialLife: 1,
+                        currentDamage: 0, targetDamage: 0, isComplete: true
+                    });
+                }
+                return added;
+            }
+
+            updateSplits(allChars, projList, floatTexts) {
                 const now = battleNow();
-                if (now - this.lastSummonTime < this.summonInterval / gameSpeed) return;
-                this.lastSummonTime = now;
-                this.summonOnePet();
-            }
-            
-            summonOnePet() {
-                if (this.alivePetCount() >= this.maxPets) return;
-                const pet = createPetSplit(this, pickPetSpeciesKey(), false);
-                pet.x = PADDING + 40 + rng() * (WIDTH - PADDING * 2 - 80);
-                pet.y = PADDING + 40 + rng() * (HEIGHT - PADDING * 2 - 80);
-                this.splits.push(pet);
-            }
-            
-            unlockSummon() {
-                if (this.summonUnlocked) return;
-                this.summonUnlocked = true;
-                this.lastSummonTime = battleNow();
-                this.summonOnePet();
-            }
-            
-            updateSplits(allChars, projList) {
-                const now = battleNow();
-                
-                for (let i = 0; i < this.splits.length; i++) {
-                    const split = this.splits[i];
-                    
-                    if (split.hp <= 0) {
-                        split.hp = 0;
+                for (let i = this.splits.length - 1; i >= 0; i--) {
+                    const bug = this.splits[i];
+
+                    if (bug.hp <= 0) {
+                        if (bug.isNeutralPet) this.addEgg(1, floatTexts);
+                        // 瓢虫「硬壳反震」：死亡时对周围 60 范围造成 20 伤害
+                        if (bug.speciesKey === 'ladybug' && !bug.exploded) {
+                            bug.exploded = true;
+                            for (const c of allChars) {
+                                if (c === this || c.hp <= 0 || c.team === this.team) continue;
+                                if (isHiddenTarget(c)) continue;
+                                if (distance(bug.x, bug.y, c.x, c.y) <= 60 + c.radius) {
+                                    const res = c.takeDamage(20, this, floatTexts);
+                                    showDamageText(c, res.damage, this);
+                                }
+                            }
+                        }
                         this.splits.splice(i, 1);
-                        i--;
-                        if (split.isNeutralPet && this.hp > 0) this.unlockSummon();
                         continue;
                     }
-                    
-                    split.x += split.vx * gameSpeed * deltaTime * 60;
-                    split.y += split.vy * gameSpeed * deltaTime * 60;
-                    
+
+                    bug.x += bug.vx * gameSpeed * deltaTime * 60;
+                    bug.y += bug.vy * gameSpeed * deltaTime * 60;
                     const margin = 20;
-                    if (split.x < PADDING + margin || split.x > WIDTH - PADDING - margin) {
-                        split.vx *= -1;
-                        split.x = Math.max(PADDING + margin, Math.min(WIDTH - PADDING - margin, split.x));
+                    if (bug.x < PADDING + margin || bug.x > WIDTH - PADDING - margin) {
+                        bug.vx *= -1;
+                        bug.x = Math.max(PADDING + margin, Math.min(WIDTH - PADDING - margin, bug.x));
                     }
-                    if (split.y < PADDING + margin || split.y > HEIGHT - PADDING - margin) {
-                        split.vy *= -1;
-                        split.y = Math.max(PADDING + margin, Math.min(HEIGHT - PADDING - margin, split.y));
+                    if (bug.y < PADDING + margin || bug.y > HEIGHT - PADDING - margin) {
+                        bug.vy *= -1;
+                        bug.y = Math.max(PADDING + margin, Math.min(HEIGHT - PADDING - margin, bug.y));
                     }
-                    
-                    if (now - split.lastAttackTime >= split.species.interval / gameSpeed) {
-                        const target = findNearestEnemy(this, allChars);
-                        if (!target) continue;
-                        
-                        split.lastAttackTime = now;
-                        const ang = Math.atan2(target.y - split.y, target.x - split.x);
-                        projList.push({
-                            type: 'chalk',
-                            x: split.x,
-                            y: split.y,
-                            vx: Math.cos(ang) * 8,
-                            vy: Math.sin(ang) * 8,
-                            radius: 3,
-                            damage: split.species.damage,
-                            color: split.color,
-                            owner: this,
-                            sourceSplit: split,
-                            life: 1,
-                            active: true
-                        });
-                    }
+
+                    if (now - bug.lastAttackTime < bug.species.interval / gameSpeed) continue;
+                    const target = findNearestEnemy(bug, allChars);
+                    if (!target) continue;
+                    bug.lastAttackTime = now;
+                    this.bugAttack(bug, target, projList, floatTexts);
                 }
             }
-            
+
+            bugAttack(bug, target, projList, floatTexts) {
+                const spec = bug.species;
+                const ang = Math.atan2(target.y - bug.y, target.x - bug.x);
+                if (spec.mode === 'ranged') {
+                    // 蜜蜂：远程飞针，命中减速 20% / 1 秒；同一目标命中 3 次后自耗死亡
+                    projList.push({
+                        type: 'chalk',
+                        x: bug.x, y: bug.y,
+                        vx: Math.cos(ang) * 8, vy: Math.sin(ang) * 8,
+                        radius: 3, damage: spec.damage, color: bug.color,
+                        owner: this, sourceSplit: bug,
+                        slowPct: 0.2, slowDuration: 1000, bugKind: 'bee',
+                        life: 1, active: true
+                    });
+                    return;
+                }
+                // 蚂蚁近身啃咬 / 瓢虫滚撞：短距位移后判定一次
+                const reach = spec.mode === 'melee' ? 34 : 44;
+                bug.x += Math.cos(ang) * 14;
+                bug.y += Math.sin(ang) * 14;
+                if (distance(bug.x, bug.y, target.x, target.y) > reach + target.radius) return;
+                let dmg = spec.damage;
+                if (bug.speciesKey === 'ant') {
+                    // 群体嗅觉：附近每有其他小昆虫 1 只，伤害 +10%（最多 +30%）
+                    let nearby = 0;
+                    for (const s of this.splits) {
+                        if (s !== bug && s.hp > 0 && distance(s.x, s.y, bug.x, bug.y) <= 90) nearby++;
+                    }
+                    dmg *= 1 + Math.min(3, nearby) * 0.1;
+                }
+                const res = target.takeDamage(dmg, this, floatTexts);
+                showDamageText(target, res.damage, this);
+            }
+
+            // 蜜蜂飞针命中回调（由渲染核心在 chalk 命中敌人时调用）
+            onBugProjectileHit(target, proj) {
+                if (proj.bugKind !== 'bee' || !proj.sourceSplit) return;
+                const bug = proj.sourceSplit;
+                if (bug.hp <= 0) return;
+                const hits = (bug.beeHits.get(target) || 0) + 1;
+                bug.beeHits.set(target, hits);
+                if (hits >= 3) bug.hp = 0;
+            }
+
+            // 普攻：点名粉笔（30 伤害 / 1.3 秒）
             tryAttack(allChars, projList) {
                 const now = battleNow();
                 if (now - this.lastAttackTime < this.attackInterval / gameSpeed) return;
-                
-                let target = this.splits.find(s => s.isNeutralPet && s.hp > 0);
-                if (!target) target = findNearestEnemy(this, allChars);
+                const target = findNearestEnemy(this, allChars);
                 if (!target) return;
-                
                 this.lastAttackTime = now;
                 this.target = target;
                 const ang = Math.atan2(target.y - this.y, target.x - this.x);
                 projList.push({
                     type: 'chalk',
-                    x: this.x,
-                    y: this.y,
-                    vx: Math.cos(ang) * 9,
-                    vy: Math.sin(ang) * 9,
-                    radius: 4,
-                    damage: 30,
-                    color: '#f39c12',
-                    owner: this,
-                    life: 1,
-                    active: true
+                    x: this.x, y: this.y,
+                    vx: Math.cos(ang) * 9, vy: Math.sin(ang) * 9,
+                    radius: 4, damage: 30, color: '#f39c12',
+                    owner: this, life: 1, active: true
                 });
             }
-            
+
+            // 技能 1：掏取（近战突进 90，70 伤害 + 10% 当前生命，产 1 枚虫卵）
+            trySteal(allChars, floatTexts) {
+                const now = battleNow();
+                if (now - this.lastStealTime < this.stealCooldown / gameSpeed) return;
+                let target = null;
+                // 掏取突进固定 90px，索敌半径同步取 90（旧值 110）：
+                // 110 时会出现「选中的目标超出突进距离、掏空」的情况。
+                let best = 90;
+                for (const c of allChars) {
+                    if (c === this || c.hp <= 0 || c.team === this.team) continue;
+                    if (isHiddenTarget(c)) continue;
+                    // 不能对小昆虫 / 召唤物 / 替身 / 假人 / 分身掏取，防止刷卵
+                    if (c.isPet || c.isLegacySummon || c.isNigeLegion || c.isRoachMinion || c.isDecoy || c.isZhuipeiDecoy || c.isFutureSelf) continue;
+                    const d = distance(this.x, this.y, c.x, c.y);
+                    if (d < best) {
+                        best = d;
+                        target = c;
+                    }
+                }
+                if (!target) return;
+                const ang = Math.atan2(target.y - this.y, target.x - this.x);
+                this.lastStealTime = now;
+                this.isStealing = true;
+                this.stealStart = now;
+                this.stealTarget = target;
+                this.stealFromX = this.x;
+                this.stealFromY = this.y;
+                this.stealToX = Math.max(PADDING + this.radius, Math.min(WIDTH - PADDING - this.radius, this.x + Math.cos(ang) * 90));
+                this.stealToY = Math.max(PADDING + this.radius, Math.min(HEIGHT - PADDING - this.radius, this.y + Math.sin(ang) * 90));
+                this.stealGuardUntil = now + 500 / gameSpeed;
+            }
+
+            updateSteal(allChars, floatTexts) {
+                if (!this.isStealing) return;
+                const now = battleNow();
+                const prog = Math.min(1, (now - this.stealStart) / (this.stealDuration / gameSpeed));
+                this.x = this.stealFromX + (this.stealToX - this.stealFromX) * prog;
+                this.y = this.stealFromY + (this.stealToY - this.stealFromY) * prog;
+                if (prog < 1) return;
+                this.isStealing = false;
+                const target = this.stealTarget;
+                this.stealTarget = null;
+                if (!target || target.hp <= 0) return;
+                if (distance(this.x, this.y, target.x, target.y) > 90 + target.radius) return;
+                const extra = Math.min(120, target.hp * 0.1);
+                const res = target.takeDamage(70 + extra, this, floatTexts);
+                showDamageText(target, res.damage, this);
+                // 掏取本体 + 偷到增益的补偿卵合并成一次结算，避免同帧弹出两条「虫卵 +1」
+                let eggCount = 1;
+                if (now - this.lastStealBuffTime >= 8000 / gameSpeed && this.hasStealableBuff(target)) {
+                    this.lastStealBuffTime = now;
+                    eggCount++;
+                }
+                this.addEgg(eggCount, floatTexts);
+            }
+
+            hasStealableBuff(t) {
+                return !!(t.speedStacks > 0 || (t.currentSpeed && t.speed && t.currentSpeed > t.speed) ||
+                    (t.currentAttackInterval && t.attackInterval && t.currentAttackInterval < t.attackInterval) ||
+                    t.damageReduction > 0 || t.continueGuardUntil > battleNow() || t.continueShield > 0);
+            }
+
+            // 技能 2：孵化（消耗 1 枚虫卵，最多 2 只）
+            tryHatch(floatTexts) {
+                const now = battleNow();
+                if (now - this.lastHatchTime < this.hatchCooldown / gameSpeed) return;
+                if (this.eggs <= 0 || this.aliveBugCount() >= this.petCap) return;
+                this.lastHatchTime = now;
+                this.eggs--;
+                const bug = createBugSplit(this, pickBugSpeciesKey(), false);
+                this.splits.push(bug);
+                if (floatTexts) {
+                    floatTexts.push({
+                        x: bug.x, y: bug.y - 24, text: `孵化 ${bug.species.label}`, color: '#f1c40f',
+                        alpha: 1, vy: -0.5, life: 1, initialLife: 1,
+                        currentDamage: 0, targetDamage: 0, isComplete: true
+                    });
+                }
+            }
+
+            // 大招：一兜端（200 范围 100 伤害 + 8% 当前生命，最多 3 卵；小昆虫召回自爆）
+            tryUltimate(allChars, floatTexts) {
+                const now = battleNow();
+                if (now - this.lastUltTime < this.ultCooldown / gameSpeed) return;
+                let hasTarget = false;
+                for (const c of allChars) {
+                    if (c === this || c.hp <= 0 || c.team === this.team) continue;
+                    if (isHiddenTarget(c)) continue;
+                    if (distance(this.x, this.y, c.x, c.y) <= 200 + c.radius) {
+                        hasTarget = true;
+                        break;
+                    }
+                }
+                if (!hasTarget) return;
+                this.lastUltTime = now;
+
+                let made = 0;
+                for (const c of allChars) {
+                    if (c === this || c.hp <= 0 || c.team === this.team) continue;
+                    if (isHiddenTarget(c)) continue;
+                    if (distance(this.x, this.y, c.x, c.y) > 200 + c.radius) continue;
+                    const extra = Math.min(160, c.hp * 0.08);
+                    const res = c.takeDamage(100 + extra, this, floatTexts);
+                    showDamageText(c, res.damage, this);
+                    // 只记数，循环结束后统一入账一次：旧实现每个目标都 addEgg(1)，
+                    // 命中 3 人时同一帧同一坐标叠出 3 条重合的「虫卵 +1」。
+                    if (made < 3) made++;
+                }
+                this.addEgg(made, floatTexts);
+
+                const bugs = this.splits.filter(s => !s.isNeutralPet && s.hp > 0);
+                for (const bug of bugs) {
+                    for (const c of allChars) {
+                        if (c === this || c.hp <= 0 || c.team === this.team) continue;
+                        if (isHiddenTarget(c)) continue;
+                        if (distance(bug.x, bug.y, c.x, c.y) <= 80 + c.radius) {
+                            const res = c.takeDamage(80, this, floatTexts);
+                            showDamageText(c, res.damage, this);
+                        }
+                    }
+                    bug.hp = 0;
+                }
+                this.splits = this.splits.filter(s => s.hp > 0);
+
+                while (this.eggs > 0 && this.aliveBugCount() < this.petCap) {
+                    this.eggs--;
+                    const bug = createBugSplit(this, pickBugSpeciesKey(), false);
+                    this.splits.push(bug);
+                }
+            }
+
             checkCollision(chars) {
                 for (const c of chars) {
                     if (c === this || c.hp <= 0 || c.team === this.team) continue;
                     if (c.id > this.id) continue;
-                    
                     const collisionResult = checkSquareCollision(this, c);
                     if (collisionResult.collision) {
                         const nx = collisionResult.nx;
@@ -6799,14 +7062,13 @@
                     }
                 }
             }
-            
+
             move() {
-                const mag = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
-                if (mag > 0.001) {
-                    this.x += (this.vx / mag) * this.speed * gameSpeed * deltaTime * 60;
-                    this.y += (this.vy / mag) * this.speed * gameSpeed * deltaTime * 60;
-                }
-                
+                // 位移直接用 vx / vy：normalizeVelocity 已把各项减速倍率烘焙进速度模长，
+                // 若再按 this.speed 重新缩放（旧写法 (vx/mag)*this.speed）会把减速整段丢掉，
+                // 蜜蜂飞针 20% / 黏稠 50% / 衰老 0.6 / 哇哈哈 0.4 对班草将完全无效。
+                this.x += this.vx * gameSpeed * deltaTime * 60;
+                this.y += this.vy * gameSpeed * deltaTime * 60;
                 if (this.x < PADDING + this.radius || this.x > WIDTH - PADDING - this.radius) {
                     this.vx *= -1;
                     this.x = Math.max(PADDING + this.radius, Math.min(WIDTH - PADDING - this.radius, this.x));
@@ -6815,22 +7077,774 @@
                     this.vy *= -1;
                     this.y = Math.max(PADDING + this.radius, Math.min(HEIGHT - PADDING - this.radius, this.y));
                 }
-                
                 normalizeVelocity(this);
             }
-            
+
             takeDamage(damage, attacker, floatTexts) {
-                if (this.timeFieldEffect > 0) damage = damage * 1.5;
-                if (this.damageReduction > 0) damage = damage * 0.9;
+                if (this.stealGuardUntil > battleNow() && damage > 0) damage *= 0.7;
+                if (this.timeFieldEffect > 0) damage *= 1.5;
+                if (this.damageReduction > 0) damage *= 0.9;
                 this.hp -= damage;
                 if (this.hp <= 0) {
                     this.hp = 0;
+                    // 阵亡时昆虫与虫卵一起清空（图鉴口径），避免残局/复活场景带着虫卵回来
                     this.splits = [];
+                    this.eggs = 0;
                     return { killed: true, damage: damage };
                 }
                 return { killed: false, damage: damage };
             }
+
+            draw(ctx) {
+                if (this.hp <= 0) return;
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.fillStyle = this.color;
+                ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
+                ctx.fillStyle = ARENA_TEXT;
+                ctx.font = 'bold 11px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(this.name, 0, -this.radius - 5);
+                ctx.fillText(`${Math.round(this.hp)}/${Math.round(this.maxHp)}`, 0, -this.radius - 15);
+                ctx.fillStyle = '#8e44ad';
+                ctx.font = 'bold 9px Arial';
+                ctx.fillText(`卵 ${this.eggs}/${this.eggCapacity}`, 0, this.radius + 12);
+                ctx.restore();
+            }
         }
+
+        // 坠培的替身：作为独立角色上场（不占分身份额、不按 pet 处理），会自行游走，
+        // 受伤时把实际承伤转成主人的速度势能；不攻击，存活时间到后离场。
+        class ZhuiPeiDecoy {
+            constructor(owner, x, y, team) {
+                this.x = Math.max(PADDING + 20, Math.min(WIDTH - PADDING - 20, x));
+                this.y = Math.max(PADDING + 20, Math.min(HEIGHT - PADDING - 20, y));
+                this.name = '"坠培"';
+                this.color = owner.color || '#95a5a6';
+                this.team = team;
+                this.owner = owner;
+                this.radius = 20;
+                this.hp = 100;
+                this.maxHp = 100;
+                this.speed = BASE_SPEED * 0.6;
+                const angle = rng() * Math.PI * 2;
+                this.vx = Math.cos(angle) * this.speed;
+                this.vy = Math.sin(angle) * this.speed;
+                this.born = battleNow();
+                this.layers = 0;
+                this.damageAccum = 0;
+                this.exploded = false;
+                this.isZhuipeiDecoy = true;
+            }
+
+            update() {
+                if (this.hp <= 0) return;
+                this.x += this.vx * gameSpeed * deltaTime * 60;
+                this.y += this.vy * gameSpeed * deltaTime * 60;
+                if (this.x < PADDING + this.radius || this.x > WIDTH - PADDING - this.radius) {
+                    this.vx *= -1;
+                    this.x = Math.max(PADDING + this.radius, Math.min(WIDTH - PADDING - this.radius, this.x));
+                }
+                if (this.y < PADDING + this.radius || this.y > HEIGHT - PADDING - this.radius) {
+                    this.vy *= -1;
+                    this.y = Math.max(PADDING + this.radius, Math.min(HEIGHT - PADDING - this.radius, this.y));
+                }
+                if (battleNow() - this.born >= this.owner.decoyInterval / gameSpeed) {
+                    this.hp = 0;
+                }
+            }
+
+            draw(ctx) {
+                if (this.hp <= 0) return;
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.fillStyle = this.color;
+                ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
+                ctx.fillStyle = ARENA_TEXT;
+                ctx.font = 'bold 11px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(this.name, 0, -this.radius - 5);
+                ctx.fillText(`${Math.round(this.hp)}/${Math.round(this.maxHp)}`, 0, -this.radius - 15);
+                ctx.restore();
+            }
+
+            takeDamage(damage, attacker, floatTexts) {
+                if (this.hp <= 0) return { killed: false, damage: 0 };
+                const actual = Math.max(0, Math.min(this.hp, damage));
+                this.hp -= actual;
+                if (this.hp <= 0) this.hp = 0;
+                if (this.owner && typeof this.owner.onDecoyDamage === 'function') {
+                    this.owner.onDecoyDamage(this, actual);
+                }
+                return { killed: this.hp <= 0, damage: actual };
+            }
+        }
+
+        // 坠培（新角色）：突刺型刺客。默认突刺期间取消碰撞、按速度倍率结算伤害；
+        // 技能 1 放 3 个假人替身，假人每承受 20 伤害为坠培叠加 1% 速度；
+        // 技能 2 与最近假人交换位置并回收部分层数；大招蓄力后贯穿全场并兑现层数。
+        class ZhuiPei {
+            constructor(x, y, color, team, id) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.team = team;
+                this.id = id;
+                this.name = '坠培';
+                this.radius = 20;
+                this.hp = 1000;
+                this.maxHp = 1000;
+                this.speed = BASE_SPEED;
+
+                this.moveAngle = rng() * Math.PI * 2;
+                this.vx = Math.cos(this.moveAngle) * this.speed;
+                this.vy = Math.sin(this.moveAngle) * this.speed;
+                normalizeVelocity(this);
+
+                // 普攻间隔 3.0 秒
+                this.attackInterval = 3000;
+                this.lastAttackTime = battleNow();
+                this.target = null;
+
+                // 速度势能：每层 +1% 移速 / +1% 突刺伤害，12 游戏秒，最多 15 层
+                this.speedStacks = 0;
+                this.speedStackTimes = [];
+                this.maxSpeedStacks = 15;
+                this.stackDurationMs = 12000;
+
+                // 突刺状态（与 PO9 冲锋同款：先蓄力，再以身体碰撞结算）
+                this.dashState = null;          // null | 'windup' | 'dash'
+                this.dashPhaseStart = 0;
+                this.dashWindupDuration = 300;
+                // 无增益时 4 倍速 × 0.8 × 1.05 秒 ≈ 200px
+                this.dashDuration = 1050;
+                this.isDashing = false;
+                this.dashStart = 0;
+                this.dashVx = 0;
+                this.dashVy = 0;
+                this.dashAngle = 0;
+                this.dashHitSet = new Set();
+                this.dashHitCount = 0;
+                this.dashDamage = 0;
+                this.dashBonusUntil = 0;
+                // 拖影数组：与 PO9 的 chargeTrail 同结构，逐帧记录位置并淡出
+                this.dashTrail = [];
+                this.dashFx = 0;
+
+                // 假人替身
+                this.decoys = [];
+                this.splits = [];
+                this.decoyCooldown = 13000;
+                this.decoyInterval = 10000;
+                this.decoySpeed = BASE_SPEED * 0.6;
+                // 召唤物不再开局就放：第一次替身要等完整冷却（旧值 battleNow()-冷却 → 开局即放）
+                this.lastDecoyTime = battleNow();
+
+                // 技能 2 / 大招：初值取 battleNow()。
+                // 旧值 -Infinity → 新值 battleNow()：原写法首帧就满足冷却，会和开局造的假人同帧
+                // 触发「瞬移 + 60 AoE」并立刻进入大招蓄力，等于白送两个技能。
+                this.swapCooldown = 14000;
+                this.lastSwapTime = battleNow();
+                this.swapPreview = null;          // 本帧即将换位的替身（用于绘制提示）
+                this.ultCooldown = 15000;
+                this.lastUltTime = battleNow();
+                this.isCharging = false;
+                this.chargeEnd = 0;
+                this.isPiercing = false;
+                this.ultAngle = 0;
+                this.ultHitSet = new Set();
+                this.ultStacks = 0;
+                this.pierceSteps = 0;
+            }
+
+            update(allChars, projList, floatTexts) {
+                if (this.hp <= 0) return;
+                this.updateStacks();
+                this.updateDecoys(allChars, floatTexts);
+
+                for (const t of this.dashTrail) t.life -= gameSpeed * deltaTime;
+                this.dashTrail = this.dashTrail.filter(t => t.life > 0);
+                if (this.dashFx > 0) this.dashFx = Math.max(0, this.dashFx - gameSpeed * deltaTime);
+
+                if (this.dashState === 'windup') {
+                    if (battleNow() - this.dashPhaseStart < this.dashWindupDuration / gameSpeed) {
+                        return;
+                    }
+                    this.beginDash();
+                }
+                if (this.dashState === 'dash') {
+                    if (battleNow() - this.dashPhaseStart >= this.dashDuration / gameSpeed) {
+                        this.finishDash();
+                    } else {
+                        this.moveDash(allChars, floatTexts);
+                        return;
+                    }
+                }
+
+                if (this.isCharging) {
+                    if (battleNow() >= this.chargeEnd) {
+                        this.isCharging = false;
+                        this.isPiercing = true;
+                    }
+                    return;
+                }
+                if (this.isPiercing) {
+                    this.updatePierce(allChars, floatTexts);
+                    return;
+                }
+
+                this.tryDecoy(allChars, floatTexts);
+                this.trySwap(allChars, floatTexts);
+                this.tryUltimate(allChars, floatTexts);
+                if (this.isPiercing || this.isCharging) return;
+                this.tryDash(allChars, floatTexts);
+                if (this.dashState) return;
+                this.checkCollision(allChars);
+                this.move();
+            }
+
+            // 速度势能随时间衰减
+            updateStacks() {
+                const now = battleNow();
+                const cutoff = now - this.stackDurationMs / gameSpeed;
+                let changed = false;
+                while (this.speedStackTimes.length && this.speedStackTimes[0] < cutoff) {
+                    this.speedStackTimes.shift();
+                    changed = true;
+                }
+                if (changed) {
+                    this.speedStacks = this.speedStackTimes.length;
+                    this.currentSpeed = this.speed * (1 + this.speedStacks * 0.01);
+                    normalizeVelocity(this);
+                }
+            }
+
+            addSpeedStack(n) {
+                const now = battleNow();
+                for (let i = 0; i < n && this.speedStacks < this.maxSpeedStacks; i++) {
+                    this.speedStacks++;
+                    this.speedStackTimes.push(now);
+                }
+                this.currentSpeed = this.speed * (1 + this.speedStacks * 0.01);
+                normalizeVelocity(this);
+            }
+
+            clearSpeedStacks() {
+                this.speedStacks = 0;
+                this.speedStackTimes.length = 0;
+                this.currentSpeed = this.speed;
+                normalizeVelocity(this);
+            }
+
+            dashMultiplier() {
+                // 突刺倍率 = 4 + 0.1×层数（0 层 4.0 → 15 层 5.5）。
+                // 速度势能已体现在层数里，这里只叠加外部减速，不再乘 currentSpeed/speed 避免重复计入。
+                let decel = 1;
+                const now = battleNow();
+                if (this.viscousStacks > 0 || this.slowTimer > 0) decel *= 0.5;
+                if (this.slowPctUntil && now < this.slowPctUntil && this.slowPctValue > 0) decel *= (1 - this.slowPctValue);
+                if (this.ageSlowTimer > 0) decel *= 0.6;
+                if (this.wahahaWorkUntil && now < this.wahahaWorkUntil) decel *= 0.4;
+                return (4 + this.speedStacks * 0.1) * decel;
+            }
+
+            // 普攻：PO9 同款突刺——先短蓄力，再以身体碰撞逐帧结算
+            tryDash(allChars, floatTexts) {
+                if (this.dashState) return;
+                const now = battleNow();
+                if (now - this.lastAttackTime < this.attackInterval / gameSpeed) return;
+                const target = findNearestEnemy(this, allChars);
+                if (!target) return;
+                const dist = distance(this.x, this.y, target.x, target.y);
+                // 320 是「接近半径」而不是「伤害半径」：远端突刺负责贴脸，
+                // 真正伤害由冲刺过程中的身体碰撞决定（与 PO9 冲锋一致）。
+                if (dist > 320) return;
+                this.startDash(target, floatTexts);
+            }
+
+            startDash(target, floatTexts) {
+                const now = battleNow();
+                const bonus = now < this.dashBonusUntil ? 1.4 : 1;
+                this.dashBonusUntil = 0;
+                const mul = this.dashMultiplier() * bonus;
+                this.dashDamage = Math.min(200, 40 + 30 * (mul - 1));
+                this.lastAttackTime = now;
+                this.dashState = 'windup';
+                this.dashPhaseStart = now;
+                this.isDashing = true;
+                this.dashAngle = Math.atan2(target.y - this.y, target.x - this.x);
+                this.dashHitSet = new Set();
+                this.dashHitCount = 0;
+                this.dashTrail = [];
+                this.ignoreBodyCollision = true;
+            }
+
+            beginDash() {
+                this.dashState = 'dash';
+                this.dashPhaseStart = battleNow();
+                const dashSpeed = getChargeSpeed(this, 4);
+                this.dashVx = Math.cos(this.dashAngle) * dashSpeed;
+                this.dashVy = Math.sin(this.dashAngle) * dashSpeed;
+            }
+
+            moveDash(allChars, floatTexts) {
+                this.dashTrail.push({ x: this.x, y: this.y, life: 0.28 });
+                if (this.dashTrail.length > 8) this.dashTrail.shift();
+
+                const dashScale = getSpeedScale(this);
+                this.x += this.dashVx * dashScale * gameSpeed * deltaTime * 60;
+                this.y += this.dashVy * dashScale * gameSpeed * deltaTime * 60;
+                clampToBounds(this);
+
+                for (const c of allChars) {
+                    if (isHiddenTarget(c)) continue;
+                    if (c === this || c.hp <= 0 || c.team === this.team) continue;
+                    if (Math.hypot(c.x - this.x, c.y - this.y) <= this.radius + c.radius + 4) {
+                        if (!this.dashHitSet.has(c)) {
+                            this.dashHitSet.add(c);
+                            this.dashHitCount++;
+                            const res = c.takeDamage(this.dashDamage, this, floatTexts);
+                            showDamageText(c, res.damage, this);
+                        }
+                    }
+                    if (c.splits) {
+                        for (let j = 0; j < c.splits.length; j++) {
+                            const split = c.splits[j];
+                            if (Math.hypot(split.x - this.x, split.y - this.y) <= this.radius + c.radius * 0.7 + 4 &&
+                                !this.dashHitSet.has(split)) {
+                                this.dashHitSet.add(split);
+                                this.dashHitCount++;
+                                split.hp -= this.dashDamage;
+                                showDamageText({ x: split.x, y: split.y }, this.dashDamage, this);
+                                if (split.hp <= 0) {
+                                    c.splits.splice(j, 1);
+                                    j--;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            finishDash() {
+                this.dashState = null;
+                this.isDashing = false;
+                this.ignoreBodyCollision = false;
+                this.dashFx = 0.3;
+                this.dashVx = 0;
+                this.dashVy = 0;
+                this.vx = Math.cos(this.dashAngle) * this.speed;
+                this.vy = Math.sin(this.dashAngle) * this.speed;
+                normalizeVelocity(this);
+                this.dashTrail = [];
+            }
+
+            // 技能 1：三替身（每个 100 血，作为独立角色上场，每受 20 伤害 +1 层）
+            tryDecoy(allChars, floatTexts) {
+                const now = battleNow();
+                if (now - this.lastDecoyTime < this.decoyCooldown / gameSpeed) return;
+                this.lastDecoyTime = now;
+                // 重放时先让旧替身离场，避免场上同时存在两批"坠培"
+                if (this.decoys.length) {
+                    this.decoys.forEach(d => { d.hp = 0; d.exploded = true; });
+                    this.decoys = [];
+                }
+                for (let i = 0; i < 3; i++) {
+                    const ang = this.moveAngle + (Math.PI * 2 / 3) * i;
+                    const decoy = new ZhuiPeiDecoy(
+                        this,
+                        this.x + Math.cos(ang) * 120,
+                        this.y + Math.sin(ang) * 120,
+                        this.team
+                    );
+                    allChars.push(decoy);
+                    this.decoys.push(decoy);
+                }
+                if (floatTexts) {
+                    floatTexts.push({
+                        x: this.x, y: this.y - 36, text: '三人替身', color: '#95a5a6',
+                        alpha: 1, vy: -0.5, life: 1, initialLife: 1,
+                        currentDamage: 0, targetDamage: 0, isComplete: true
+                    });
+                }
+            }
+
+            onDecoyDamage(decoy, dmg) {
+                // 主动引爆（大招贯穿撞到）不是「承伤」：那里用 decoy.hp = 0 清场，
+                // 属性拦截器会把它当成一次满额伤害回调进来，若不拦住就会白送层数。
+                if (decoy.exploded) return;
+                // hook 已传入「实际承受伤害」（含溢出裁剪）；即便这一击打死假人也要计入累计
+                decoy.damageAccum += dmg;
+                // 实际承受伤害每 20 点转化 1 层，单个假人最多 5 层
+                while (decoy.damageAccum >= 20 && decoy.layers < 5) {
+                    decoy.damageAccum -= 20;
+                    decoy.layers++;
+                    this.addSpeedStack(1);
+                }
+            }
+
+            updateDecoys(allChars, floatTexts) {
+                const now = battleNow();
+                for (let i = this.decoys.length - 1; i >= 0; i--) {
+                    const decoy = this.decoys[i];
+                    if (decoy.hp > 0 && now - decoy.born < this.decoyInterval / gameSpeed) continue;
+                    // 到期或阵亡：从替身列表移除；角色列表保留 hp=0 的单位由渲染/索敌统一跳过
+                    if (decoy.hp > 0) decoy.hp = 0;
+                    this.decoys.splice(i, 1);
+                }
+            }
+
+            // 预览：本帧最可能被换位的替身（离敌人最近，且比本体更靠近敌人）
+            getSwapPreview(allChars) {
+                const now = battleNow();
+                // 只跟「已经站住脚」的替身换位：刚放下的替身不参与
+                const alive = this.decoys.filter(d => d.hp > 0 && now - d.born >= 500 / gameSpeed);
+                if (!alive.length) return null;
+                const enemy = findNearestEnemy(this, allChars);
+                if (!enemy) return null;
+                const selfDist = distance(this.x, this.y, enemy.x, enemy.y);
+                let nearest = null;
+                let best = Infinity;
+                for (const d of alive) {
+                    const dist = distance(d.x, d.y, enemy.x, enemy.y);
+                    if (dist < best) {
+                        best = dist;
+                        nearest = d;
+                    }
+                }
+                if (!nearest || selfDist <= best) return null;
+                return nearest;
+            }
+
+            // 技能 2：移形换影（与「离敌人最近」的替身交换；自己更近则不换）
+            trySwap(allChars, floatTexts) {
+                const now = battleNow();
+                // 无论冷却是否结束都记录预览，供 draw() 显示「即将换位」提示
+                this.swapPreview = this.getSwapPreview(allChars);
+                if (now - this.lastSwapTime < this.swapCooldown / gameSpeed) return;
+                const nearest = this.swapPreview;
+                if (!nearest) return;
+                this.lastSwapTime = now;
+                const ox = this.x;
+                const oy = this.y;
+                this.x = nearest.x;
+                this.y = nearest.y;
+                nearest.x = ox;
+                nearest.y = oy;
+                clampToBounds(this);
+                clampToBounds(nearest);
+                normalizeVelocity(this);
+
+                // 回收该假人已转化层数的 50%（向下取整），额外叠回自身势能；
+                // 每个假人只回收一次，避免 9 秒 CD 内重复兑现。
+                if (!nearest.recycled) {
+                    nearest.recycled = true;
+                    const recovered = Math.floor(nearest.layers * 0.5);
+                    if (recovered > 0) this.addSpeedStack(recovered);
+                }
+
+                for (const c of allChars) {
+                    if (c === this || c.hp <= 0 || c.team === this.team) continue;
+                    if (isHiddenTarget(c)) continue;
+                    if (distance(this.x, this.y, c.x, c.y) <= 90 + c.radius) {
+                        const res = c.takeDamage(60, this, floatTexts);
+                        showDamageText(c, res.damage, this);
+                        c.slowTimer = Math.max(c.slowTimer || 0, 0.8);
+                        c._ctrlSource = this;
+                        recordControl(this, c, 0.8);
+                    }
+                }
+                this.dashBonusUntil = now + 2000 / gameSpeed;
+                if (floatTexts) {
+                    floatTexts.push({
+                        x: this.x, y: this.y - 36, text: '移形换影', color: '#9b59b6',
+                        alpha: 1, vy: -0.5, life: 1, initialLife: 1,
+                        currentDamage: 0, targetDamage: 0, isComplete: true
+                    });
+                }
+            }
+
+            // 大招：坠界贯刺（蓄力 1.2 秒后贯穿全场，结束兑现层数回血）
+            tryUltimate(allChars, floatTexts) {
+                const now = battleNow();
+                if (now - this.lastUltTime < this.ultCooldown / gameSpeed) return;
+                let target = null;
+                let minHp = Infinity;
+                for (const c of allChars) {
+                    if (c === this || c.hp <= 0 || c.team === this.team) continue;
+                    if (isHiddenTarget(c)) continue;
+                    if (c.hp < minHp) {
+                        minHp = c.hp;
+                        target = c;
+                    }
+                }
+                if (!target) return;
+                this.lastUltTime = now;
+                this.isCharging = true;
+                this.ignoreBodyCollision = true;
+                this.chargeEnd = now + 1200 / gameSpeed;
+                this.ultAngle = Math.atan2(target.y - this.y, target.x - this.x);
+                this.ultHitSet = new Set();
+                this.ultStacks = this.speedStacks;
+                this.pierceSteps = 0;
+                if (floatTexts) {
+                    floatTexts.push({
+                        x: this.x, y: this.y - 40, text: '坠界贯刺·蓄力', color: '#8e44ad',
+                        alpha: 1, vy: -0.5, life: 1.2, initialLife: 1.2,
+                        currentDamage: 0, targetDamage: 0, isComplete: true
+                    });
+                }
+            }
+
+            updatePierce(allChars, floatTexts) {
+                const prevX = this.x;
+                const prevY = this.y;
+                const step = getChargeSpeed(this, 9) * getSpeedScale(this) * gameSpeed * deltaTime * 60;
+                this.x += Math.cos(this.ultAngle) * step;
+                this.y += Math.sin(this.ultAngle) * step;
+                const damage = 180 + 12 * this.ultStacks;
+
+                for (const c of allChars) {
+                    if (this.ultHitSet.has(c)) continue;
+                    if (isHiddenTarget(c)) continue;
+                    if (c === this || c.hp <= 0 || c.team === this.team) continue;
+                    if (pointSegmentDistance(c.x, c.y, prevX, prevY, this.x, this.y) <= c.radius + this.radius) {
+                        this.ultHitSet.add(c);
+                        const res = c.takeDamage(damage, this, floatTexts);
+                        showDamageText(c, res.damage, this);
+                    }
+                }
+
+                // 撞到自己的假人：提前引爆，层数转化为范围伤害
+                for (const decoy of this.decoys.slice()) {
+                    if (decoy.exploded || decoy.hp <= 0) continue;
+                    if (pointSegmentDistance(decoy.x, decoy.y, prevX, prevY, this.x, this.y) <= this.radius + 16) {
+                        decoy.exploded = true;
+                        const blast = decoy.layers * 25;
+                        if (blast > 0) {
+                            for (const c of allChars) {
+                                if (c === this || c.hp <= 0 || c.team === this.team) continue;
+                                if (isHiddenTarget(c)) continue;
+                                if (distance(decoy.x, decoy.y, c.x, c.y) <= 90 + c.radius) {
+                                    const res = c.takeDamage(blast, this, floatTexts);
+                                    showDamageText(c, res.damage, this);
+                                }
+                            }
+                        }
+                        decoy.hp = 0;
+                    }
+                }
+
+                this.pierceSteps++;
+                const wallX = this.x < PADDING + this.radius || this.x > WIDTH - PADDING - this.radius;
+                const wallY = this.y < PADDING + this.radius || this.y > HEIGHT - PADDING - this.radius;
+                clampToBounds(this);
+                if (wallX || wallY || this.pierceSteps > 220) {
+                    this.isPiercing = false;
+                    this.ignoreBodyCollision = false;
+                    const healed = Math.min(225, this.ultStacks * 15);
+                    if (healed > 0) {
+                        this.hp = Math.min(this.maxHp, this.hp + healed);
+                        showDamageText(this, -healed, this);
+                    }
+                    this.clearSpeedStacks();
+                    this.vx = Math.cos(this.ultAngle) * this.speed;
+                    this.vy = Math.sin(this.ultAngle) * this.speed;
+                    normalizeVelocity(this);
+                }
+            }
+
+            checkCollision(chars) {
+                for (const c of chars) {
+                    if (c === this || c.hp <= 0 || c.team === this.team) continue;
+                    if (c.id > this.id) continue;
+                    const collisionResult = checkSquareCollision(this, c);
+                    if (collisionResult.collision) {
+                        const nx = collisionResult.nx;
+                        const ny = collisionResult.ny;
+                        reflectVelocity(this, nx, ny);
+                        reflectVelocity(c, -nx, -ny);
+                        const overlap = collisionResult.overlap + 0.5;
+                        this.x -= nx * overlap * 0.5;
+                        this.y -= ny * overlap * 0.5;
+                        c.x += nx * overlap * 0.5;
+                        c.y += ny * overlap * 0.5;
+                        clampToBounds(this);
+                        clampToBounds(c);
+                        break;
+                    }
+                }
+            }
+
+            move() {
+                // 同班草：速度势能与各项减速都已经由 normalizeVelocity 写进 vx / vy 的模长，
+                // 这里直接前推，避免用 currentSpeed 覆盖掉减速倍率。
+                this.x += this.vx * gameSpeed * deltaTime * 60;
+                this.y += this.vy * gameSpeed * deltaTime * 60;
+                if (this.x < PADDING + this.radius || this.x > WIDTH - PADDING - this.radius) {
+                    this.vx *= -1;
+                    this.x = Math.max(PADDING + this.radius, Math.min(WIDTH - PADDING - this.radius, this.x));
+                }
+                if (this.y < PADDING + this.radius || this.y > HEIGHT - PADDING - this.radius) {
+                    this.vy *= -1;
+                    this.y = Math.max(PADDING + this.radius, Math.min(HEIGHT - PADDING - this.radius, this.y));
+                }
+                normalizeVelocity(this);
+            }
+
+            takeDamage(damage, attacker, floatTexts) {
+                if (damage > 0 && this.speedStacks > 0) {
+                    this.speedStacks--;
+                    if (this.speedStackTimes.length) this.speedStackTimes.pop();
+                    this.currentSpeed = this.speed * (1 + this.speedStacks * 0.01);
+                    normalizeVelocity(this);
+                }
+                if (this.timeFieldEffect > 0) damage *= 1.5;
+                if (this.damageReduction > 0) damage *= 0.9;
+                this.hp -= damage;
+                if (this.hp <= 0) {
+                    this.hp = 0;
+                    // 阵亡时替身一起离场（它们已是独立角色，需显式清空）
+                    this.decoys.forEach(d => { d.hp = 0; d.exploded = true; });
+                    this.splits = [];
+                    this.decoys = [];
+                    return { killed: true, damage: damage };
+                }
+                return { killed: false, damage: damage };
+            }
+
+            draw(ctx) {
+                if (this.hp <= 0) return;
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                if (this.isCharging) {
+                    const pulse = 0.5 + 0.5 * Math.sin(battleNow() * 0.02);
+                    ctx.strokeStyle = '#8e44ad';
+                    ctx.globalAlpha = pulse;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius + 8, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.globalAlpha = 1;
+                }
+                // PO9 同款拖影：逐帧记录冲刺位置并淡出；蓄力阶段画蓄力圈提示
+                if (this.dashState === 'windup') {
+                    const pulse = 0.5 + 0.5 * Math.sin(battleNow() * 0.03);
+                    ctx.strokeStyle = 'rgba(243,156,18,' + (0.35 + pulse * 0.35) + ')';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius + 7, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                if (this.dashFx > 0) {
+                    const k = 1 - this.dashFx / 0.3;
+                    ctx.strokeStyle = 'rgba(243,156,18,' + (0.6 * (1 - k)) + ')';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius + 10 + k * 26, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                ctx.fillStyle = this.color;
+                ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
+
+                // 普攻突刺瞄准：蓄力阶段显示方向虚线、箭头与落点圈
+                if (this.dashState === 'windup') {
+                    const a = this.dashAngle;
+                    const len = 220;
+                    const ax = Math.cos(a) * len;
+                    const ay = Math.sin(a) * len;
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(243, 156, 18, 0.85)';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([9, 6]);
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(a) * (this.radius + 6), Math.sin(a) * (this.radius + 6));
+                    ctx.lineTo(ax, ay);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.beginPath();
+                    ctx.moveTo(ax - Math.cos(a + 0.35) * 12, ay - Math.sin(a + 0.35) * 12);
+                    ctx.lineTo(ax, ay);
+                    ctx.lineTo(ax - Math.cos(a - 0.35) * 12, ay - Math.sin(a - 0.35) * 12);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(ax, ay, 6, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 大招贯刺瞄准：蓄力阶段显示更长的紫色贯穿方向
+                if (this.isCharging && !this.isPiercing) {
+                    const a = this.ultAngle;
+                    const len = 430;
+                    const ax = Math.cos(a) * len;
+                    const ay = Math.sin(a) * len;
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(190, 120, 255, 0.9)';
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([12, 7]);
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(a) * (this.radius + 6), Math.sin(a) * (this.radius + 6));
+                    ctx.lineTo(ax, ay);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.beginPath();
+                    ctx.moveTo(ax - Math.cos(a + 0.32) * 15, ay - Math.sin(a + 0.32) * 15);
+                    ctx.lineTo(ax, ay);
+                    ctx.lineTo(ax - Math.cos(a - 0.32) * 15, ay - Math.sin(a - 0.32) * 15);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(ax, ay, 8, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 移形换影预览：标出即将交换的替身与连线
+                const preview = this.swapPreview;
+                if (preview && preview.hp > 0) {
+                    const dx = preview.x - this.x;
+                    const dy = preview.y - this.y;
+                    const ready = battleNow() - this.lastSwapTime >= this.swapCooldown / gameSpeed;
+                    const pulse = 0.5 + 0.5 * Math.sin(battleNow() * 0.02);
+                    ctx.save();
+                    ctx.strokeStyle = ready
+                        ? 'rgba(190, 120, 255, ' + (0.55 + pulse * 0.4) + ')'
+                        : 'rgba(155, 89, 182, 0.35)';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([5, 7]);
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(dx, dy);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.beginPath();
+                    ctx.arc(dx, dy, preview.radius + 8 + (ready ? pulse * 3 : 0), 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.fillStyle = ready ? '#d8b4fe' : '#9b7bb8';
+                    ctx.font = 'bold 10px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'bottom';
+                    ctx.fillText(ready ? '即将换位' : '换位目标', dx, dy - preview.radius - 12);
+                    ctx.restore();
+                }
+
+                ctx.fillStyle = ARENA_TEXT;
+                ctx.font = 'bold 11px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(this.name, 0, -this.radius - 5);
+                ctx.fillText(`${Math.round(this.hp)}/${Math.round(this.maxHp)}`, 0, -this.radius - 15);
+                if (this.speedStacks > 0) {
+                    ctx.fillStyle = '#8e44ad';
+                    ctx.font = 'bold 9px Arial';
+                    ctx.fillText(`速 ${this.speedStacks}`, 0, this.radius + 12);
+                }
+                ctx.restore();
+            }
+        }
+
         
         class PO9 {
             constructor(x, y, color, team, id) {
@@ -7175,12 +8189,6 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
                 
-                // 中心磷核
-                ctx.fillStyle = 'rgba(223,255,0,0.85)';
-                ctx.beginPath();
-                ctx.arc(0, 0, 7, 0, Math.PI * 2);
-                ctx.fill();
-                
                 if (this.chargeFx > 0) {
                     const progress = 1 - this.chargeFx / 0.3;
                     ctx.strokeStyle = `rgba(255,255,255,${1 - progress})`;
@@ -7190,13 +8198,13 @@
                     ctx.stroke();
                 }
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
                 
@@ -7608,13 +8616,13 @@
                     }
                 }
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
                 
@@ -7899,7 +8907,7 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
@@ -8359,13 +9367,13 @@
                     ctx.stroke();
                 }
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
                 
@@ -8603,13 +9611,13 @@
                 ctx.fillStyle = this.color;
                 ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 11px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
                 
-                ctx.fillStyle = '#000';
+                ctx.fillStyle = ARENA_TEXT;
                 ctx.font = 'bold 10px Arial';
                 ctx.fillText(`${Math.round(this.hp)}/${this.maxHp}`, 0, -this.radius - 15);
                 

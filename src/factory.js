@@ -31,6 +31,7 @@
             SHIWANG: ShiWang,
             ROACHKING: RoachKing,
             BANCAO: BanCao,
+            ZHUIPEI: ZhuiPei,
             ERSHI: ErShi,
             LIUCHUANCHUAN: LiuChuanChuan,
             LIUWANG_BAOZIHAN: LiuwangBaoZihan,
@@ -47,7 +48,7 @@
             ctx.fillStyle = this.color;
             ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
             ctx.globalAlpha = 1;
-            ctx.fillStyle = '#000';
+            ctx.fillStyle = ARENA_TEXT;
             ctx.font = 'bold 11px Arial';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';

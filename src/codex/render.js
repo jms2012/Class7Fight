@@ -1,8 +1,8 @@
         // 图鉴卡片渲染：只负责生成 #codexGrid 内容
         function renderCodex() {
             const grid = document.getElementById('codexGrid');
-            document.getElementById('codexCount').textContent = CODEX_ENTRIES.length;
-            grid.innerHTML = CODEX_ENTRIES.map((entry, index) => {
+            document.getElementById('codexCount').textContent = NORMAL_CODEX_ENTRIES.length;
+            grid.innerHTML = NORMAL_CODEX_ENTRIES.map((entry, index) => {
                 const stats = entry.stats.map(stat => `
                     <span class="stat-chip">${stat.label}<b>${stat.value}</b></span>
                 `).join('');

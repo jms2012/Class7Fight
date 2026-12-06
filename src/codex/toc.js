@@ -3,7 +3,7 @@
             const toc = document.getElementById('codexToc');
             if (!toc) return;
 
-            toc.innerHTML = CODEX_ENTRIES.map((entry, index) => `
+            toc.innerHTML = NORMAL_CODEX_ENTRIES.map((entry, index) => `
                 <button type="button" class="toc-chip" data-target="codex-card-${index}">${entry.name}</button>
             `).join('');
 

@@ -1,30 +1,29 @@
-﻿<!DOCTYPE html>
+﻿﻿﻿﻿﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>猎7班大乱斗</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="stylesheet" href="src/styles/game.css?v=20261206g">
+    <link rel="stylesheet" href="src/styles/game.css?v=20261207h">
 </head>
 <body>
     <header class="top-bar">
         <h1>猎7班大乱斗<span class="brand-sub">CLASS 7 ARENA</span></h1>
-        <div class="mode-bar">
-            <button class="mode-btn active" data-mode="classic" onclick="setMode('classic')">经典 1v1</button>
-            <button class="mode-btn" data-mode="2v2" onclick="setMode('2v2')">2v2 队伍战</button>
-            <button class="mode-btn" data-mode="ffa" onclick="setMode('ffa')">4 方混战</button>
-            <button class="mode-btn alt" data-mode="nigeTeam" onclick="setMode('nigeTeam')">无限尼格</button>
-            <button class="mode-btn" data-mode="brawl" onclick="setMode('brawl')">大乱斗</button>
-            <button class="mode-btn alt" data-mode="straight" onclick="setMode('straight')">顺子挑战</button>
-            <button class="mode-btn alt" data-mode="asym" onclick="setMode('asym')">自定义</button>
-            <button class="mode-btn alt" data-mode="tournament" onclick="setMode('tournament')">淘汰赛</button>
-            <button class="mode-btn" data-mode="online" onclick="setMode('online')">联机对战</button>
+        <div class="top-actions">
+            <button class="mode-trigger" id="modeTrigger" type="button" onclick="openModePanel()">
+                <span class="mode-trigger-caption">当前模式</span>
+                <span class="mode-trigger-name" id="modeTriggerName">经典 1v1</span>
+                <span class="mode-trigger-caret">▾</span>
+            </button>
+            <button class="top-action" type="button" onclick="openCodexOverlay()">角色图鉴</button>
+            <button class="top-action" type="button" onclick="openSettingsPanel()">设置</button>
+            <button class="top-action" type="button" onclick="openCreditsPanel()">制作人员</button>
+            <button class="dev-fab" id="devModeBtn" type="button" title="解锁代码内隐藏单位（测试单位 / 班草）">
+                <span class="dot"></span><span class="dev-fab-label">开发者模式</span>
+            </button>
+            <button class="dev-fab test-fab" id="testPanelBtn" type="button" onclick="toggleTestPanel()" style="display:none;">调试面板</button>
         </div>
-        <button class="dev-fab" id="devModeBtn" type="button" title="解锁代码内隐藏单位（测试单位 / 班草）">
-            <span class="dot"></span><span class="dev-fab-label">开发者模式</span>
-        </button>
-        <button class="dev-fab test-fab" id="testPanelBtn" type="button" onclick="toggleTestPanel()" style="display:none;">调试面板</button>
     </header>
 
     <main class="main-layout">
@@ -58,6 +57,16 @@
                             <option value="3">3</option>
                         </select>
                     </label>
+                </div>
+                <div class="asym-controls" id="relayControls">
+                    <div class="relay-row">
+                        <span class="relay-label">多人上场方式</span>
+                        <div class="relay-chips">
+                            <button class="room-chip active" id="relayChipSimul" type="button" onclick="setMultiFormation(false)">同时上场</button>
+                            <button class="room-chip" id="relayChipRelay" type="button" onclick="setMultiFormation(true)">车轮战</button>
+                        </div>
+                    </div>
+                    <div class="roster-hint" style="text-align:left;">车轮战：每方先上 1 人，阵亡后按顺序补位</div>
                 </div>
                 <div class="asym-controls" id="nigeControls">
                     <label>玩家人数
@@ -111,8 +120,8 @@
                     <button class="btn" onclick="randomizeTeams()">随机配队</button>
                 </div>
                 <div class="slot-area" id="slotArea"></div>
-                <div class="role-codex" id="roleCodex"></div>
                 <div class="roster-hint" id="rosterHint"></div>
+                <div class="roster-section-label">可选角色</div>
                 <input class="role-search" id="roleSearch" type="search" placeholder="搜索角色名 / 代码…" autocomplete="off" oninput="setRoleSearch(this.value)">
                 <div class="role-filter" id="roleFilter"></div>
                 <div class="role-grid" id="roleGrid"></div>
@@ -134,7 +143,6 @@
                         <button class="btn btn-ghost" id="pauseBtn" onclick="togglePause()">暂停</button>
                         <button class="btn btn-primary" id="startBattleBtn" onclick="startCurrentMode()">开始对战</button>
                         <button class="btn btn-ghost" id="autoTestBtn" onclick="handleAutoTestClick()">自动测试</button>
-                        <a class="btn btn-ghost codex-btn" href="图鉴.html" target="_blank" rel="noopener">角色图鉴</a>
                     </div>
 
                     <div class="speed-control">
@@ -271,6 +279,107 @@
         </div>
     </div>
 
+    <div class="ui-overlay" id="modeOverlay" hidden onclick="if(event.target===this) closeModePanel()">
+        <div class="ui-modal mode-modal">
+            <div class="ui-modal-head">
+                <h3>选择对战模式</h3>
+                <button class="ui-close" type="button" onclick="closeModePanel()">×</button>
+            </div>
+            <div class="mode-choice-grid">
+                <button class="mode-choice active" type="button" data-mode="classic" onclick="chooseMode('classic')">
+                    <span class="mode-choice-name">经典 1v1</span>
+                    <span class="mode-choice-desc">一对一单挑，标准配平</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="2v2" onclick="chooseMode('2v2')">
+                    <span class="mode-choice-name">2v2 队伍战</span>
+                    <span class="mode-choice-desc">双人配合，共享队伍血量</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="ffa" onclick="chooseMode('ffa')">
+                    <span class="mode-choice-name">4 方混战</span>
+                    <span class="mode-choice-desc">红蓝绿黄四方同场</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="nigeTeam" onclick="chooseMode('nigeTeam')">
+                    <span class="mode-choice-name">无限尼格</span>
+                    <span class="mode-choice-desc">无限出兵，尽可能存活</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="brawl" onclick="chooseMode('brawl')">
+                    <span class="mode-choice-name">大乱斗</span>
+                    <span class="mode-choice-desc">2–8 人各自为战</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="straight" onclick="chooseMode('straight')">
+                    <span class="mode-choice-name">顺子挑战</span>
+                    <span class="mode-choice-desc">挑战固定的顺子五人组</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="asym" onclick="chooseMode('asym')">
+                    <span class="mode-choice-name">自定义</span>
+                    <span class="mode-choice-desc">任意人数，可开调试面板</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="tournament" onclick="chooseMode('tournament')">
+                    <span class="mode-choice-name">淘汰赛</span>
+                    <span class="mode-choice-desc">多轮对阵，决出冠军</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="online" onclick="chooseMode('online')">
+                    <span class="mode-choice-name">联机对战</span>
+                    <span class="mode-choice-desc">实时房间 · 双 ban 盲选 · 三人车轮战</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="ui-overlay" id="settingsOverlay" hidden onclick="if(event.target===this) closeSettingsPanel()">
+        <div class="ui-modal settings-modal">
+            <div class="ui-modal-head">
+                <h3>设置</h3>
+                <button class="ui-close" type="button" onclick="closeSettingsPanel()">×</button>
+            </div>
+            <div class="settings-body">
+                <label class="settings-row">
+                    <span>游戏速度</span>
+                    <input type="range" id="settingsSpeed" min="0.2" max="10" step="0.1" value="1.5" oninput="syncSettingsSpeed(this.value)">
+                    <b id="settingsSpeedValue">1.5x</b>
+                </label>
+                <label class="settings-row">
+                    <span>对局种子</span>
+                    <input type="text" id="settingsSeed" placeholder="留空随机" autocomplete="off" oninput="syncSettingsSeed(this.value)">
+                </label>
+                <div class="settings-row map-row">
+                    <span>战场地图</span>
+                    <div class="map-chips">
+                        <button class="room-chip active" id="mapChipClassic" type="button" onclick="setBattleMap('classic')">深渊默认</button>
+                        <button class="room-chip" id="mapChipAbyss" type="button" onclick="setBattleMap('abyss')">深海遗迹</button>
+                    </div>
+                </div>
+                <p class="settings-tip" id="mapTip">当前使用深渊默认地图，无区域机制。</p>
+                <p class="settings-tip">空格键：对局中切换沉浸模式（隐藏左右面板与操作区）。</p>
+                <a class="btn btn-ghost settings-home" href="index.html">返回主页</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="ui-overlay" id="creditsOverlay" hidden onclick="if(event.target===this) closeCreditsPanel()">
+        <div class="ui-modal credits-modal">
+            <div class="ui-modal-head">
+                <h3>制作人员</h3>
+                <button class="ui-close" type="button" onclick="closeCreditsPanel()">×</button>
+            </div>
+            <div class="credits-body">
+                <div class="credits-title">猎7班大乱斗 · CLASS 7 ARENA</div>
+                <div class="credits-line"><span>策划 / 战斗设计</span><b>Class 7 项目组</b></div>
+                <div class="credits-line"><span>角色设计</span><b>Class 7 全班</b></div>
+                <div class="credits-line"><span>程序 / 渲染</span><b>原生 JavaScript + Canvas</b></div>
+                <div class="credits-line"><span>特别鸣谢</span><b>所有参与测试的同学</b></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="codex-overlay" id="codexOverlay" hidden>
+        <div class="codex-overlay-bar">
+            <span class="codex-overlay-title">角色图鉴</span>
+            <button class="ui-close" type="button" onclick="closeCodexOverlay()">×</button>
+        </div>
+        <iframe class="codex-overlay-frame" id="codexFrame" title="角色图鉴"></iframe>
+    </div>
+
     <div class="test-panel" id="testPanel">
         <div class="test-panel-head">
             <span>调试 · 测试面板</span>
@@ -366,20 +475,20 @@
         </div>
     </div>
 
-    <script src="src/data/codex.js"></script>
-    <script src="src/data/demo-scenarios.js"></script>
-    <script src="src/core.js?v=20261206g"></script>
-    <script src="src/characters.js?v=20261206k"></script>
-    <script src="src/render.js?v=20261206g"></script>
-    <script src="src/match.js?v=20261206g"></script>
+    <script src="src/data/codex.js?v=20261207j"></script>
+    <script src="src/data/demo-scenarios.js?v=20261206z"></script>
+    <script src="src/core.js?v=20261207j"></script>
+    <script src="src/characters.js?v=20261207j"></script>
+    <script src="src/render.js?v=20261207j"></script>
+    <script src="src/match.js?v=20261207f"></script>
     <script src="src/test.js"></script>
-    <script src="src/autotest.js?v=20261206l"></script>
+    <script src="src/autotest.js?v=20261206s"></script>
     <script src="src/loop.js?v=20261206l"></script>
-    <script src="src/factory.js?v=20261206k"></script>
+    <script src="src/factory.js?v=20261207g"></script>
     <script src="src/coop.js?v=20261206i"></script>
-    <script src="src/setup.js?v=20261206g"></script>
-    <script src="src/demo.js"></script>
-    <script src="src/rooms.js?v=20261206g"></script>
+    <script src="src/setup.js?v=20261207h"></script>
+    <script src="src/demo.js?v=20261207g"></script>
+    <script src="src/rooms.js?v=20261206u"></script>
 </body>
 </html>
 

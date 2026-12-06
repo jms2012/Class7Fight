@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>猎7班大乱斗 · 主页</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="stylesheet" href="src/styles/home.css">
+    <link rel="stylesheet" href="src/styles/home.css?v=20261207j">
 </head>
 <body>
     <main class="page">
@@ -21,6 +21,7 @@
                 <a class="btn primary" href="game.html">开始对战</a>
                 <a class="btn secondary" href="game.html?online=1">联机对战</a>
                 <a class="btn secondary" href="图鉴.html">角色图鉴</a>
+                <a class="btn secondary" href="gallery.html">角色画廊</a>
             </div>
         </section>
 
@@ -86,13 +87,15 @@
         }
 
         function renderRoles() {
-            const entries = (typeof CODEX_ENTRIES !== 'undefined' && Array.isArray(CODEX_ENTRIES)) ? CODEX_ENTRIES : [];
+            const entries = (typeof NORMAL_CODEX_ENTRIES !== 'undefined' && Array.isArray(NORMAL_CODEX_ENTRIES))
+                ? NORMAL_CODEX_ENTRIES
+                : [];
             const count = entries.length || 0;
             document.getElementById('roleCount').textContent = count || '--';
             document.getElementById('roleCountInline').textContent = count || '--';
 
             const grid = document.getElementById('roleGrid');
-            grid.innerHTML = entries.slice(0, 12).map(function (entry) {
+            grid.innerHTML = entries.map(function (entry) {
                 const color = TONE_COLORS[entry.tone] || '#7f8c8d';
                 return '<div class="role-card" style="border-left-color:' + color + '">'
                     + '<span class="role-icon" style="background:' + color + '">' + (entry.icon || '?') + '</span>'

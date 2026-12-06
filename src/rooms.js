@@ -1,7 +1,7 @@
 // 联机对战（实时房间）
 // 服务端只同步 ban / 选人 / 种子；战斗由双方本地确定性模拟。
 const ROOM_PICKS = 3;
-const ROOM_DEV_KEYS = ['TEST', 'BANCAO'];
+const ROOM_DEV_KEYS = ['TEST'];
 const ROOM_SERVER_STORAGE = 'c7fRoomServer';
 const ROOM_CODE_LENGTH = 5;
 const ROOM_RECONNECT_LIMIT = 6;
@@ -24,6 +24,9 @@ const ROOM_QUICK_CHAT = [
 
 let roomSocket = null;
 let roomServerUrlUsed = '';
+let roomServerQueryWarning = '';
+// 由邀请链接（?room=CODE&ws=...）带进来的临时服务器地址：仅本次会话生效，不持久化
+let roomServerInviteUrl = '';
 let roomClosing = false;
 let room = null;              // 服务端最新房间快照
 let roomSelf = { ban: null, picks: null };
@@ -60,7 +63,8 @@ let roomAudioCtx = null;
 
 // ===== 基础工具 =====
 function roomRolePool() {
-    return ROLE_LIST.filter(function (role) {
+    const source = devModeEnabled ? ROLE_LIST : NORMAL_ROLE_LIST;
+    return source.filter(function (role) {
         return ROOM_DEV_KEYS.indexOf(role.key) === -1;
     });
 }
@@ -69,16 +73,50 @@ function roomRoleName(key) {
     return ROLE_NAME_MAP[key] || key;
 }
 
+function normalizeRoomServerUrl(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return '';
+    try {
+        const u = new URL(text);
+        if (u.protocol !== 'ws:' && u.protocol !== 'wss:') return '';
+        if (u.username || u.password) return '';
+        return u.href;
+    } catch (e) {
+        return '';
+    }
+}
+
+function isTrustedRoomServerUrl(urlText) {
+    // 只有同源地址，或用户此前已手动保存过的地址，才允许由链接参数自动启用
+    try {
+        if (new URL(urlText).host.toLowerCase() === location.host.toLowerCase()) return true;
+    } catch (e) {}
+    return localStorage.getItem(ROOM_SERVER_STORAGE) === urlText;
+}
+
 function roomServerInputValue() {
     const input = document.getElementById('roomServerInput');
-    return input && input.value.trim() ? input.value.trim() : defaultRoomServer();
+    return normalizeRoomServerUrl(input && input.value.trim() ? input.value.trim() : defaultRoomServer());
 }
 
 function defaultRoomServer() {
+    roomServerQueryWarning = '';
+    roomServerInviteUrl = '';
     const params = new URLSearchParams(location.search);
-    const fromQuery = params.get('ws');
-    if (fromQuery) return fromQuery;
-    const saved = localStorage.getItem(ROOM_SERVER_STORAGE);
+    const fromQuery = normalizeRoomServerUrl(params.get('ws'));
+    const inviteCode = (params.get('room') || '').trim();
+    if (fromQuery) {
+        if (isTrustedRoomServerUrl(fromQuery)) return fromQuery;
+        // 邀请链接（同时带房间码）：本次会话允许使用链接指定的服务器，但不写入 localStorage。
+        // 裸 ?ws= 仍必须同源或已信任，防止纯链接劫持下次启动。
+        if (inviteCode) {
+            roomServerInviteUrl = fromQuery;
+            roomServerQueryWarning = '已按邀请链接连接房间服务器：' + fromQuery + '（仅本次有效，不会记住）';
+            return fromQuery;
+        }
+        roomServerQueryWarning = '链接中的房间服务器地址未经信任，已忽略；如需使用请手动填写。';
+    }
+    const saved = normalizeRoomServerUrl(localStorage.getItem(ROOM_SERVER_STORAGE));
     if (saved) return saved;
     const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
@@ -796,7 +834,7 @@ function roomHomeHtml() {
     return `
         <div class="online-step">房间服务器</div>
         <input class="online-input" id="roomServerInput" value="${escapeRoomAttr(defaultRoomServer())}" spellcheck="false">
-        <div class="online-hint" id="onlineHint">同源部署可保持默认；GitHub Pages 需填写你的服务器地址（如 wss://你的域名/ws）。</div>
+        <div class="online-hint" id="onlineHint">${roomServerQueryWarning || '同源部署可保持默认；GitHub Pages 需填写你的服务器地址（如 wss://你的域名/ws）。'}</div>
         <div class="online-actions">
             <button class="btn btn-primary" type="button" onclick="quickMatch()">快速匹配</button>
         </div>
@@ -1132,10 +1170,12 @@ function escapeRoomAttr(text) {
 // ===== 操作入口 =====
 async function ensureRoomConnection() {
     const url = roomServerInputValue();
-    localStorage.setItem(ROOM_SERVER_STORAGE, url);
     if (roomSocket && roomSocket.readyState === 1 && roomServerUrlUsed === url) return;
-    roomServerUrlUsed = url;
     await connectRoomSocket(url);
+    roomServerUrlUsed = url;
+    // 连接成功后才持久化，避免被 URL 参数或手误污染下次启动。
+    // 邀请链接带来的临时服务器（roomServerInviteUrl）只本次生效，不记住。
+    if (url !== roomServerInviteUrl) localStorage.setItem(ROOM_SERVER_STORAGE, url);
 }
 
 async function quickMatch() {
@@ -1484,6 +1524,7 @@ function initRooms() {
     if (!code && !wantsOnline) return;
     if (currentMode !== 'online' && typeof setMode === 'function') setMode('online');
     else openRoomLobby();
+    if (roomServerQueryWarning) roomSetHint(roomServerQueryWarning);
     if (code) {
         roomPendingJoinCode = code;
         setTimeout(function () {

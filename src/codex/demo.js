@@ -15,8 +15,14 @@ function setupCodexDemo() {
         });
     }
 
-    cards.forEach(function (card, index) {
-        const entry = CODEX_ENTRIES[index];
+    cards.forEach(function (card) {
+        // 按卡片上的角色名回查条目，而不是靠「卡片索引 == CODEX_ENTRIES 索引」。
+        // 旧写法只在"卡片一个都不少、顺序不变"时才成立，将来加搜索 / 筛选就会把演示串到别人身上。
+        const nameEl = card.querySelector('.codex-name');
+        const entryName = nameEl ? nameEl.textContent.trim() : '';
+        const entry = entryName
+            ? CODEX_ENTRIES.filter(function (e) { return e.name === entryName; })[0]
+            : null;
         if (!entry) return;
         const detail = card.querySelector('.codex-detail');
         if (!detail || detail.querySelector('.codex-demo')) return;

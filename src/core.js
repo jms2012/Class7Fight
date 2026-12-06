@@ -6,6 +6,8 @@
         let WIDTH = 400;
         let HEIGHT = 400;
         const PADDING = 60;
+        // 深色战场下角色名字/血量等画布文字的统一颜色（各角色 draw() 共用）
+        const ARENA_TEXT = '#eaf1ff';
         const MAP_BASE_SIZE = 400;
         const MAP_MAX_SIZE = 640;
 
@@ -13,6 +15,66 @@
         function computeMapSize(totalSlots) {
             const size = Math.ceil(MAP_BASE_SIZE * Math.sqrt(Math.max(1, totalSlots) / 4) / 20) * 20;
             return Math.min(MAP_MAX_SIZE, Math.max(MAP_BASE_SIZE, size));
+        }
+
+        // 深海遗迹：四角热泉（持续伤害）+ 中央洋流（移速加成），左右与上下都对称
+        function initMapZones() {
+            mapZones = [];
+            if (activeMapId !== 'abyss') return;
+            const w = WIDTH - PADDING * 2;
+            const h = HEIGHT - PADDING * 2;
+            const ventR = Math.min(w, h) * 0.11;
+            [[0.28, 0.28], [0.72, 0.28], [0.28, 0.72], [0.72, 0.72]].forEach(([px, py]) => {
+                mapZones.push({
+                    type: 'vent',
+                    x: PADDING + w * px,
+                    y: PADDING + h * py,
+                    r: ventR
+                });
+            });
+            mapZones.push({
+                type: 'current',
+                x: PADDING + w * 0.5,
+                y: PADDING + h * 0.5,
+                r: Math.min(w, h) * 0.13
+            });
+        }
+
+        // 洋流区内移速 ×1.35；热泉不做速度修改
+        function getMapSpeedMultiplier(char) {
+            if (!mapZones.length) return 1;
+            for (const z of mapZones) {
+                if (z.type !== 'current') continue;
+                if (Math.hypot(char.x - z.x, char.y - z.y) <= z.r) return 1.35;
+            }
+            return 1;
+        }
+
+        // 热泉持续伤害：每 0.5 游戏秒 14 点，独立计时；离开热泉后重置计时
+        function updateMapZoneDamage() {
+            if (!mapZones.length) return;
+            const now = battleNow();
+            for (const char of characters) {
+                if (!char || char.hp <= 0) continue;
+                let vent = null;
+                for (const z of mapZones) {
+                    if (z.type === 'vent' && Math.hypot(char.x - z.x, char.y - z.y) <= z.r) {
+                        vent = z;
+                        break;
+                    }
+                }
+                if (!vent) {
+                    char._zoneDamageAt = 0;
+                    continue;
+                }
+                if (!char._zoneDamageAt || now - char._zoneDamageAt >= 500 / gameSpeed) {
+                    char._zoneDamageAt = now;
+                    char._hpBefore = char.hp;
+                    const result = char.takeDamage(14, null, floatingTexts);
+                    const dealt = result && typeof result.damage === 'number' ? result.damage : 14;
+                    showDamageText(char, dealt, null);
+                }
+            }
         }
 
         function applyMapSize(size) {
@@ -32,6 +94,11 @@
         // formation 仅对 relay3 生效：relay = 车轮战；simul = 同时上场
         let onlineRoomMode = 'relay3';
         let onlineFormation = 'relay';
+        // 非自定义多人模式（2v2 / 4 方混战）的车轮战开关：true = 每次上 1 人，阵亡补位
+        let multiRelayEnabled = false;
+        // 战场地图：classic = 现有深色竞技场；abyss = 深海遗迹（热泉扣血 / 洋流加速）
+        let activeMapId = 'classic';
+        let mapZones = [];
         let onlineSeatTeams = ['red', 'blue'];
         // 回放联机配方时抑制大厅自动打开/断线
         let onlineReplayActive = false;
@@ -67,6 +134,17 @@
         }
         
         let currentMode = 'classic';
+        const MODE_LABELS = {
+            classic: '经典 1v1',
+            '2v2': '2v2 队伍战',
+            ffa: '4 方混战',
+            nigeTeam: '无限尼格',
+            brawl: '大乱斗',
+            straight: '顺子挑战',
+            asym: '自定义',
+            tournament: '淘汰赛',
+            online: '联机对战'
+        };
         let matchTeams = {};
         let endlessStats = { spawned: 0, killed: 0, elapsedMs: 0 };
 
@@ -100,18 +178,21 @@
         
         
         const ROLE_NAME_MAP = Object.fromEntries(ROLE_LIST.map(role => [role.key, role.name]));
-        // 开发者模式：解锁代码中存在、但未进入正式角色池的隐藏单位
-        const DEV_ROLE_LIST = [
-            { key: 'TEST', name: '测试单位', categories: ['特殊'] },
-            { key: 'BANCAO', name: '班草', categories: ['特殊'] }
-        ];
+        // 开发者模式：双生组合、班草（暂时下架）与测试单位只在解锁后可见
+        const DEV_MODE_PASSWORD = '203699';
+        const DEV_ONLY_ROLE_KEYS = new Set(['SHUANGSHENG', 'SHUANGSHINIAN', 'SHUANGSHIZIHAN', 'BANCAO']);
+        const NORMAL_ROLE_LIST = ROLE_LIST.filter(role => !DEV_ONLY_ROLE_KEYS.has(role.key));
+        const DEV_ROLE_LIST = ROLE_LIST.filter(role => DEV_ONLY_ROLE_KEYS.has(role.key)).concat([
+            { key: 'TEST', name: '测试单位', categories: ['特殊'] }
+        ]);
         DEV_ROLE_LIST.forEach(role => { ROLE_NAME_MAP[role.key] = role.name; });
         let devModeEnabled = false;
         const CODEX_BY_NAME = Object.fromEntries(CODEX_ENTRIES.map(entry => [entry.name, entry]));
         const ROLE_CATEGORIES = ['全部', '近战', '远程', '召唤', '辅助', '控制', '生存', '爆发', '成长', '双生', '特殊'];
         let activeRoleCategory = '全部';
         let roleSearchQuery = '';
-        let roleCodexExpanded = false;
+        // 悬停角色卡时在右侧「角色速查」临时预览；移开后回到当前槽位角色/实时战况
+        let rolePreviewKey = null;
 
         let selectionState = {
             red: ['GUITOU', 'BAIDAN', 'HEIDAN'],
@@ -189,9 +270,9 @@
         let tournamentState = null;
         const MAX_SIM_STEPS = 60 * 60 * 10;   // 单局最多 36000 步（模拟 10 分钟）
         // ===== 淘汰赛：选手池 / 赛事配置 / 种子门控 / 精彩点采样 =====
-        const TOURNAMENT_BLACKLIST = new Set(['TEST', 'BANCAO']); // 暂时禁用
+        const TOURNAMENT_BLACKLIST = new Set(['TEST']); // 测试单位不进淘汰赛；双生组合与班草属于开发者模式专属
         const DEFAULT_TOURNAMENT_SIZE = 8;
-        const AVAILABLE_POOL = ROLE_LIST.map(function (x) { return x.key; })
+        const AVAILABLE_POOL = NORMAL_ROLE_LIST.map(function (x) { return x.key; })
             .filter(function (k) { return !TOURNAMENT_BLACKLIST.has(k); });
         // 人数上限随可选角色池动态变化，新增角色后无需再手改硬编码上限
         const MAX_TOURNAMENT_SIZE = Math.max(2, AVAILABLE_POOL.length);
@@ -201,11 +282,17 @@
         let seedInputManual = false;      // 仅用户真实键入才锁定种子
         let highlightSampler = null;     // 只在后台模拟期间非 null
         // 阈值按实测对局分布校准（约 1000–2400 步、单次伤害 30–550、总伤害 1000–3000）
+        // 绝对值阈值只对「1000 + 1000 血」的标准对局成立：续时（本体 + 未来的自己）这类高血量对局
+        // 会几乎场场「总伤害爆表」，而单角色低血量的军团对局又几乎永远不会。所以 bigHit / totalDamage /
+        // 速胜 / 史诗鏖战 四项都按双方起始血量换算，下面写的是基准值（对应合计 2000 血）。
         const HIGHLIGHT_RULES = {
-            bigHit: 400,           // 单次有效伤害
-            totalDamage: 2500,     // 单场总有效伤害
+            bigHit: 400,           // 单次有效伤害（基准：单方 1000 血）
+            totalDamage: 2500,     // 单场总有效伤害（基准：双方合计 2000 血）
+            maxHighlights: 4,      // 一张对阵卡最多挂几条词条，多余的按精彩度截掉
             lowHpRatio: 0.06,      // 胜方曾濒死（占初始血量比例）
             crushHpRatio: 0.80,    // 胜方结束剩余血量（碾压）
+            crushTakenRatio: 0.60, // 碾压还要求"对方没怎么打到人"：承受伤害 ≤ 自身起始血量的 60%。
+                                   // 只判结束血量的话，尼格军团 / 车轮战这类有人补员的队伍会把血条刷回起始值，白送碾压
             sustainHits: 30,       // 单个角色累计产生伤害的步数（持续输出，按人判定）
             fastSteps: 1100,       // 速胜
             epicSteps: 2200,       // 史诗鏖战
@@ -219,14 +306,22 @@
             ultDamage: 400,        // 空大：某类出手窗口伤害峰值达到此值，视为高伤害攻击 / 技能（同超高伤害线）
             whiffCount: 2          // 空大：高伤害攻击 / 技能空放次数下限（实测约 15% 对局触发）
         };
+        // 词条精彩度排序（用于截断）：一张卡只留最值得看的几条，同分时保持判定顺序
+        const HIGHLIGHT_RANK = {
+            clutch: 0, shutout: 1, crush: 2, epic: 3, fast: 4,
+            bigHit: 5, even: 6, total: 7, sustain: 8, drift: 9, whiff: 10
+        };
         // 攻击 / 技能出手探针：这些冷却计时器推进即视为一次出手（按步去重，并记录是哪几类计时器）。
         // 刻意不含治疗、变身、隐身、打字、记录等非攻击计时器，避免把命中率稀释成假空大。
         // 也刻意不含 lastChargeTime：鸡头发言用它同时驱动「挂挡充能」与「发射激光」，多数推进只是
         // +2/+3 挂挡、根本没出手；九氧化一磷则在冲锋「结束」时才重置它。两者都不是出手瞬间，
         // 计入会把挂挡全部误判成「高伤害技能空放」（鸡头发言因此曾被判 5 次空大）。
+        // 同理不含 lastCollisionTime：它只是「最近一次接触结算」的戳，娃哈哈 / 黑蛋等角色每帧都在刷新它
+        // （真实接触伤害另有 collisionCooldown 控制），计进出手次数会凭空造出几千次"出手"，
+        // 命中率被稀释成 0% → 白送一条「弹道偏左」。
         const CAST_TIME_KEYS = [
             'lastAttackTime', 'lastAttackCastTime', 'lastSkillCastTime',
-            'lastCollisionTime', 'lastSlamTime', 'lastWhistleTime', 'lastPunishTime',
+            'lastSlamTime', 'lastWhistleTime', 'lastPunishTime',
             'lastRingTime', 'lastBigRingTime', 'lastSummonTime', 'lastSporeTime',
             'lastAssaultTime', 'lastFragmentTime', 'lastCrashTime', 'lastSplitTime'
         ];
@@ -261,7 +356,7 @@
                     const key = team + '|' + name;
                     let rec = this.byUnit.get(key);
                     if (!rec) {
-                        rec = { name: name, team: team, damage: 0,
+                        rec = { name: name, team: team, damage: 0, hits: 0,
                                 hitSteps: new Set(), castSteps: new Set(),
                                 casts: [], hitDamageByStep: new Map(),
                                 keyPeak: new Map(), bigMisses: [] };
@@ -284,6 +379,7 @@
                     if (attacker) {
                         const rec = this.unitOf(attacker);
                         rec.damage += d;
+                        rec.hits += 1;                // 真实命中次数（一步多段命中分开算）
                         rec.hitSteps.add(step);       // 按人统计，供持续输出 / 弹道偏左使用
                         // 按步记录伤害，供事后回填「每一次出手」的命中窗口
                         rec.hitDamageByStep.set(step, (rec.hitDamageByStep.get(step) || 0) + d);
@@ -347,34 +443,30 @@
                     };
                     const winName = winner === 'red'
                         ? (ROLE_NAME_MAP[m.a] || m.a || '红方') : (ROLE_NAME_MAP[m.b] || m.b || '蓝方');
-                    if (self.maxHit >= R.bigHit) push('bigHit', '超高伤害', self.maxHitStep, self.maxHitWho, Math.round(self.maxHit));
+                    // 阈值归一：把"绝对值"换算成"相对本局规模"的倍数。
+                    // 合计血量 2000（1000 vs 1000）时倍率恰好为 1，等于沿用原来校准好的数；
+                    // 高血量对局（续时 / 车轮战）与低血量对局（军团）都不会再出现必中或永不中。
+                    const baseSum = self.baseHp.red + self.baseHp.blue;
+                    const hpScale = baseSum > 0 ? Math.min(2, Math.max(0.7, baseSum / 2000)) : 1;
+                    const bigHitLine = R.bigHit * hpScale;
+                    const totalLine = R.totalDamage * hpScale;
+                    const fastLine = R.fastSteps * hpScale;   // 规模越大，同样的"速胜"要更多步数
+                    const epicLine = R.epicSteps * hpScale;
+                    if (self.maxHit >= bigHitLine) push('bigHit', '超高伤害', self.maxHitStep, self.maxHitWho, Math.round(self.maxHit));
                     const wRatio = winner === 'red' ? self.minRedRatio : self.minBlueRatio;
                     if (wRatio <= R.lowHpRatio) push('clutch', '丝血反杀', steps, winName, Math.round(wRatio * 100) + '%');
-                    if (steps <= R.fastSteps) push('fast', '速胜', steps, winName, steps + ' 步');
-                    if (steps >= R.epicSteps) push('epic', '史诗鏖战', steps, '', steps + ' 步');
-                    if (self.total >= R.totalDamage) push('total', '总伤害爆表', steps, '', Math.round(self.total));
+                    if (steps <= fastLine) push('fast', '速胜', steps, winName, sec(steps) + ' 秒');
+                    if (steps >= epicLine) push('epic', '史诗鏖战', steps, '', sec(steps) + ' 秒');
+                    if (self.total >= totalLine) push('total', '总伤害爆表', steps, '', Math.round(self.total));
                     const endHp = winner === 'red' ? self.lastRed : self.lastBlue;
                     const base = winner === 'red' ? self.baseHp.red : self.baseHp.blue;
-                    if (base > 0 && endHp / base >= R.crushHpRatio)
+                    // 碾压 = 结束时剩 ≥80%，且对方全程只打出不到自身起始血量 60% 的有效伤害。
+                    // 只看结束血量会误判"有人补员"的队伍（军团 / 车轮战血条会被补回起始值）。
+                    const takenByWinner = winner === 'red' ? self.dmgByTeam.blue : self.dmgByTeam.red;
+                    if (base > 0 && endHp / base >= R.crushHpRatio && takenByWinner <= base * R.crushTakenRatio)
                         push('crush', '碾压', steps, winName, Math.round(endHp / base * 100) + '%');
-                    // 持续输出：按单个角色判定，每个达标角色各出一条徽章
-                    for (const rec of self.byUnit.values()) {
-                        if (rec.hitSteps.size >= R.sustainHits)
-                            push('sustain', '持续输出', steps, rec.name, rec.hitSteps.size + ' 个命中步');
-                    }
-                    // 弹道偏左（原「空大」）：出手足够多、但真正打出有效伤害的步数占比过低
-                    let drift = null;
-                    for (const rec of self.byUnit.values()) {
-                        const casts = rec.castSteps.size;
-                        if (casts < R.minCasts) continue;
-                        const rate = Math.min(1, rec.hitSteps.size / casts);
-                        if (!drift || rate < drift.rate)
-                            drift = { name: rec.name, rate: rate, casts: casts, hits: rec.hitSteps.size };
-                    }
-                    if (drift && drift.rate <= R.lowHitRate)
-                        push('drift', '弹道偏左', steps, drift.name,
-                            drift.hits + '/' + drift.casts + ' · ' + Math.round(drift.rate * 100) + '%');
-                    // 空大：高伤害攻击 / 技能出手后，整段命中窗口内零有效伤害
+                    // 空大：高伤害攻击 / 技能出手后，整段命中窗口内零有效伤害。
+                    // 先算空大，因为「弹道偏左」要避开同一个角色 —— 一个人不能既"精准持续输出"又"全程打空"。
                     let miss = null;
                     for (const rec of self.byUnit.values()) {
                         if (!rec.bigMisses.length) continue;
@@ -384,9 +476,36 @@
                             miss = { name: rec.name, count: rec.bigMisses.length, peak: peak,
                                      lastStep: rec.bigMisses[rec.bigMisses.length - 1].step };
                     }
-                    if (miss && miss.count >= R.whiffCount)
-                        push('whiff', '空大', miss.lastStep, miss.name,
-                            miss.count + ' 次空放 · 峰值 ' + Math.round(miss.peak));
+                    const whiffs = (miss && miss.count >= R.whiffCount) ? miss : null;
+                    // 弹道偏左（原「空大」）：出手足够多、但真正打出有效伤害的步数占比过低
+                    let drift = null;
+                    for (const rec of self.byUnit.values()) {
+                        if (whiffs && rec.name === whiffs.name) continue;   // 已经判空大，不再重复说"没打中"
+                        const casts = rec.castSteps.size;
+                        if (casts < R.minCasts) continue;
+                        const rate = Math.min(1, rec.hitSteps.size / casts);
+                        if (!drift || rate < drift.rate)
+                            drift = { name: rec.name, rate: rate, casts: casts, hits: rec.hitSteps.size };
+                    }
+                    const drifts = (drift && drift.rate <= R.lowHitRate) ? drift : null;
+                    // 持续输出：**只发一条**，取命中最多的那个角色；而且跳过已判"打空 / 偏左"的角色，
+                    // 否则同一张卡会同时出现「持续输出」和「弹道偏左」，自相矛盾
+                    let sustain = null;
+                    for (const rec of self.byUnit.values()) {
+                        if (rec.hitSteps.size < R.sustainHits) continue;
+                        if (whiffs && rec.name === whiffs.name) continue;
+                        if (drifts && rec.name === drifts.name) continue;
+                        if (!sustain || rec.hitSteps.size > sustain.steps)
+                            sustain = { name: rec.name, steps: rec.hitSteps.size, hits: rec.hits };
+                    }
+                    if (sustain)
+                        push('sustain', '持续输出', steps, sustain.name, sustain.hits + ' 次命中');
+                    if (whiffs)
+                        push('whiff', '空大', whiffs.lastStep, whiffs.name,
+                            whiffs.count + ' 次打空 · 峰值 ' + Math.round(whiffs.peak));
+                    if (drifts)
+                        push('drift', '弹道偏左', steps, drifts.name,
+                            Math.round(drifts.rate * 100) + '% 命中率 · 出手 ' + drifts.casts + ' 次');
                     // 势均力敌：全程血量接近 + 双方输出接近 + 非速胜
                     const hi = Math.max(self.dmgByTeam.red, self.dmgByTeam.blue);
                     const lo = Math.min(self.dmgByTeam.red, self.dmgByTeam.blue);
@@ -395,9 +514,19 @@
                     if (steps >= R.evenMinSteps && dmgRatio >= R.evenDamageRatio && evenRatio >= R.evenStepRatio)
                         push('even', '势均力敌', steps, '',
                             Math.round(dmgRatio * 100) + '% 输出接近 · ' + Math.round(evenRatio * 100) + '% 胶着');
+                    // 零封：胜方必须真打出过伤害、败方一点有效伤害都没有。
+                    // 只判败方是不够的——极端兜底（重赛超限按伤害晋级）时会出现双方零伤害却「零封」的情况。
                     const loser = winner === 'red' ? 'blue' : 'red';
-                    if (self.dmgByTeam[loser] === 0) push('shutout', '零封', steps, winName, '');
-                    return H;
+                    const winnerDmg = winner === 'red' ? self.dmgByTeam.red : self.dmgByTeam.blue;
+                    if (winnerDmg > 0 && self.dmgByTeam[loser] === 0)
+                        push('shutout', '零封', steps, winName, '对方 0 伤害');
+                    // 按精彩度排序后截断：一张对阵卡挂满 12 条只会糊成一排徽章，看不出重点
+                    H.sort(function (x, y) {
+                        const rx = HIGHLIGHT_RANK[x.type] != null ? HIGHLIGHT_RANK[x.type] : 99;
+                        const ry = HIGHLIGHT_RANK[y.type] != null ? HIGHLIGHT_RANK[y.type] : 99;
+                        return rx - ry;
+                    });
+                    return H.slice(0, R.maxHighlights);
                 }
             };
         }
@@ -428,7 +557,7 @@
         // 双生组合成员显示为「（双生）名字」，开局选中的普通角色不加前缀。按身份而非入场时间区分。
         function getUnitIdentity(unit) {
             if (!unit) return '';
-            if (unit.isLegacySummon || unit.isNigeLegion || unit.isPet || unit.isRoachMinion) return 'summon';
+            if (unit.isLegacySummon || unit.isNigeLegion || unit.isPet || unit.isRoachMinion || unit.isZhuipeiDecoy) return 'summon';
             if (isTwinComboUnit(unit)) return 'twin';
             return '';
         }
@@ -567,6 +696,19 @@
         }
         
         document.addEventListener('keydown', function(e) {
+            if (e.code === 'Escape') {
+                const overlays = ['codexOverlay', 'modeOverlay', 'settingsOverlay', 'creditsOverlay'];
+                for (const id of overlays) {
+                    const el = document.getElementById(id);
+                    if (el && !el.hidden) {
+                        if (id === 'codexOverlay') closeCodexOverlay();
+                        else if (id === 'modeOverlay') closeModePanel();
+                        else if (id === 'settingsOverlay') closeSettingsPanel();
+                        else closeCreditsPanel();
+                        return;
+                    }
+                }
+            }
             if (e.code === 'Space' && !gameOver && characters.length > 0) {
                 e.preventDefault();
                 setImmersiveMode(!immersiveMode);
@@ -650,40 +792,116 @@
             return '';
         }
         
-        // 在选人面板下方展示当前选中角色的图鉴，点击标题展开/收起
-        function renderRoleCodex(roleKey) {
-            const container = document.getElementById('roleCodex');
-            const entry = roleKey ? CODEX_BY_NAME[ROLE_NAME_MAP[roleKey]] : null;
-            if (!entry) {
-                container.className = 'role-codex';
-                container.innerHTML = '';
-                return;
-            }
-            container.className = 'role-codex show';
-            const head = `<div class="role-codex-head" onclick="toggleRoleCodex()">
-                <span class="role-codex-icon">${entry.icon}</span>
-                <span class="role-codex-name">${entry.name}</span>
-                <span class="role-codex-role">${entry.role}</span>
-                <span class="role-codex-toggle">${roleCodexExpanded ? '收起 ▲' : '展开 ▼'}</span>
-            </div>`;
-            if (!roleCodexExpanded) {
-                container.innerHTML = head;
-                return;
-            }
-            const stats = (entry.stats || []).map(s => `<span class="role-codex-chip">${s.label} <b>${s.value}</b></span>`).join('');
-            const blocks = (entry.blocks || []).map(b => `<div><div class="role-codex-block-title">${b.title}</div><div class="role-codex-block-text">${b.text}</div></div>`).join('');
-            const keys = (entry.keyNums || []).map(k => `<span class="role-codex-chip">${k}</span>`).join('');
-            container.innerHTML = head + `<div class="role-codex-body">
-                <div class="role-codex-summary">${entry.summary}</div>
-                <div class="role-codex-stats">${stats}</div>
-                ${blocks}
-                <div class="role-codex-keynums">${keys}</div>
-            </div>`;
+        // ===== 选人预览 / 顶栏弹层 =====
+        function previewRole(roleKey) {
+            if (!roleKey || rolePreviewKey === roleKey) return;
+            rolePreviewKey = roleKey;
+            if (typeof renderRightPanel === 'function') renderRightPanel();
         }
-        
-        function toggleRoleCodex() {
-            roleCodexExpanded = !roleCodexExpanded;
-            renderRoster();
+
+        function clearRolePreview() {
+            if (!rolePreviewKey) return;
+            rolePreviewKey = null;
+            if (typeof renderRightPanel === 'function') renderRightPanel();
+        }
+
+        function openModePanel() {
+            const overlay = document.getElementById('modeOverlay');
+            if (overlay) overlay.hidden = false;
+        }
+
+        function closeModePanel() {
+            const overlay = document.getElementById('modeOverlay');
+            if (overlay) overlay.hidden = true;
+        }
+
+        function chooseMode(mode) {
+            setMode(mode);
+            closeModePanel();
+        }
+
+        function setMultiFormation(relay) {
+            multiRelayEnabled = !!relay;
+            const simulChip = document.getElementById('relayChipSimul');
+            const relayChip = document.getElementById('relayChipRelay');
+            if (simulChip) simulChip.classList.toggle('active', !multiRelayEnabled);
+            if (relayChip) relayChip.classList.toggle('active', multiRelayEnabled);
+        }
+
+        function setBattleMap(mapId) {
+            activeMapId = mapId === 'abyss' ? 'abyss' : 'classic';
+            const classicChip = document.getElementById('mapChipClassic');
+            const abyssChip = document.getElementById('mapChipAbyss');
+            if (classicChip) classicChip.classList.toggle('active', activeMapId === 'classic');
+            if (abyssChip) abyssChip.classList.toggle('active', activeMapId === 'abyss');
+            const tip = document.getElementById('mapTip');
+            if (tip) {
+                tip.textContent = activeMapId === 'abyss'
+                    ? '深海遗迹：四角热泉持续扣血，中央洋流加速；对局中切换将在下一局生效。'
+                    : '当前使用深渊默认地图，无区域机制。';
+            }
+            // 未开战时立即预览；对局进行中只记录选择，下一局重置时再生效
+            if (!(characters.length > 0 && !gameOver) && typeof initMapZones === 'function') {
+                initMapZones();
+            }
+        }
+
+        function openSettingsPanel() {
+            const speed = document.getElementById('speedSlider');
+            const settingsSpeed = document.getElementById('settingsSpeed');
+            if (speed && settingsSpeed) {
+                settingsSpeed.value = speed.value;
+                const label = document.getElementById('settingsSpeedValue');
+                if (label) label.textContent = parseFloat(speed.value).toFixed(1) + 'x';
+            }
+            const seed = document.getElementById('seedInput');
+            const settingsSeed = document.getElementById('settingsSeed');
+            if (seed && settingsSeed) settingsSeed.value = seed.value;
+            const overlay = document.getElementById('settingsOverlay');
+            if (overlay) overlay.hidden = false;
+        }
+
+        function closeSettingsPanel() {
+            const overlay = document.getElementById('settingsOverlay');
+            if (overlay) overlay.hidden = true;
+        }
+
+        function syncSettingsSpeed(value) {
+            const speed = document.getElementById('speedSlider');
+            if (!speed) return;
+            speed.value = value;
+            playbackSpeed = parseFloat(value);
+            const speedValue = document.getElementById('speedValue');
+            if (speedValue) speedValue.textContent = playbackSpeed.toFixed(1) + 'x';
+            const label = document.getElementById('settingsSpeedValue');
+            if (label) label.textContent = playbackSpeed.toFixed(1) + 'x';
+        }
+
+        function syncSettingsSeed(value) {
+            const seed = document.getElementById('seedInput');
+            if (seed) seed.value = value;
+        }
+
+        function openCreditsPanel() {
+            const overlay = document.getElementById('creditsOverlay');
+            if (overlay) overlay.hidden = false;
+        }
+
+        function closeCreditsPanel() {
+            const overlay = document.getElementById('creditsOverlay');
+            if (overlay) overlay.hidden = true;
+        }
+
+        function openCodexOverlay() {
+            const overlay = document.getElementById('codexOverlay');
+            const frame = document.getElementById('codexFrame');
+            if (frame && !frame.getAttribute('src')) frame.src = '图鉴.html';
+            if (overlay) overlay.hidden = false;
+        }
+
+        function closeCodexOverlay() {
+            const overlay = document.getElementById('codexOverlay');
+            if (overlay) overlay.hidden = true;
         }
         
         function renderTournamentConfig() {
@@ -739,7 +957,7 @@
             const isTour = currentMode === 'tournament';
             const isOnline = currentMode === 'online';
             const hideRoster = isTour || isOnline;
-            const hideIds = ['slotArea', 'roleCodex', 'rosterHint', 'roleFilter', 'roleSearch', 'roleGrid'];
+            const hideIds = ['slotArea', 'rosterHint', 'roleFilter', 'roleSearch', 'roleGrid'];
             hideIds.forEach(function (id) {
                 const el = document.getElementById(id);
                 if (el) el.style.display = hideRoster ? 'none' : '';
@@ -796,7 +1014,9 @@
                 const cls = `role-filter-chip${activeRoleCategory === cat ? ' active' : ''}`;
                 return `<button type="button" class="${cls}" onclick="setRoleCategory('${cat}')">${cat}</button>`;
             }).join('');
-            const rosterSource = devModeEnabled ? ROLE_LIST.concat(DEV_ROLE_LIST) : ROLE_LIST;
+            const rosterSource = devModeEnabled
+                ? ROLE_LIST.concat(DEV_ROLE_LIST.filter(role => !ROLE_LIST.some(r => r.key === role.key)))
+                : NORMAL_ROLE_LIST;
             const searchKey = roleSearchQuery.trim().toUpperCase();
             const visibleRoles = rosterSource.filter(role => {
                 if (activeRoleCategory !== '全部' && !(role.categories && role.categories.includes(activeRoleCategory))) return false;
@@ -816,11 +1036,20 @@
                 } else {
                     cardStyle = `border-color:${hexToRgba(teamColor, 0.3)};`;
                 }
-                return `<div class="${cls}" style="${cardStyle}" onclick="assignRole('${role.key}')">${role.name}</div>`;
+                const cardCats = (role.categories || []).slice(0, 2);
+                const avatarText = role.name.replace(/[·\s]/g, '').slice(0, 1) || role.key.slice(0, 1);
+                return `<div class="${cls}" style="${cardStyle}" title="${role.name}" onclick="assignRole('${role.key}')"
+                    onmouseenter="previewRole('${role.key}')" onmouseleave="clearRolePreview()"
+                    onfocus="previewRole('${role.key}')" onblur="clearRolePreview()">
+                    <span class="role-card-avatar">${avatarText}</span>
+                    <span class="role-card-body">
+                        <span class="role-card-name">${role.name}</span>
+                        <span class="role-card-tags">${cardCats.map(cat => `<i>${cat}</i>`).join('')}</span>
+                    </span>
+                </div>`;
             }).join('');
             
             document.getElementById('rosterHint').textContent = buildRosterHint(usedTeams);
-            renderRoleCodex(activeRole);
             if (typeof renderRightPanel === 'function') renderRightPanel();
         }
         
@@ -897,7 +1126,7 @@
         // 使用 Math.random 而非战斗种子 rng，纯 UI 便利操作，不影响对局可复现性。
         function randomizeTeams() {
             const teams = getVisibleTeams().filter(team => getTeamSlotCount(team) > 0);
-            const pool = ROLE_LIST.map(role => role.key);
+            const pool = (devModeEnabled ? ROLE_LIST : NORMAL_ROLE_LIST).map(role => role.key);
             for (const team of teams) {
                 const count = getTeamSlotCount(team);
                 const allowDup = team === 'brawl' || (currentMode === 'asym' && asymAllowDup);
@@ -970,7 +1199,9 @@
             currentMode = mode;
             resetMatchState();
             
-            document.querySelectorAll('.mode-btn').forEach(btn => {
+            const modeLabel = document.getElementById('modeTriggerName');
+            if (modeLabel) modeLabel.textContent = MODE_LABELS[mode] || '模式';
+            document.querySelectorAll('.mode-choice').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.mode === mode);
             });
             
@@ -981,6 +1212,8 @@
             document.getElementById('straightControls').classList.toggle('show', mode === 'straight');
             document.getElementById('tournamentControls').classList.toggle('show', mode === 'tournament');
             document.getElementById('onlineControls').classList.toggle('show', mode === 'online');
+            const relayControls = document.getElementById('relayControls');
+            if (relayControls) relayControls.classList.toggle('show', mode === '2v2' || mode === 'ffa');
             const roomInline = document.getElementById('roomInline');
             if (roomInline) roomInline.style.display = (mode === 'online' && !onlineReplayActive) ? '' : 'none';
             // 联机对局由双方各自演算，暂停/种子在联机下没有意义，直接隐藏
@@ -1086,6 +1319,14 @@
             if (!devModeEnabled && typeof setTestPanelOpen === 'function') setTestPanelOpen(false);
         }
         if (devModeBtn) devModeBtn.addEventListener('click', function() {
+            if (!devModeEnabled) {
+                const input = window.prompt('请输入开发者模式密码');
+                if (input === null) return;
+                if (input.trim() !== DEV_MODE_PASSWORD) {
+                    window.alert('密码错误');
+                    return;
+                }
+            }
             devModeEnabled = !devModeEnabled;
             syncDevModeButton();
             renderRoster();
@@ -1108,9 +1349,15 @@
             let speed = baseSpeed;
             if (char.viscousStacks > 0) speed *= 0.5;
             if (char.slowTimer > 0) speed *= 0.5;
+            // 百分比减速（班草·蜜蜂飞针）：按剩余时间判定，幂等不累加，与固定减速取较强者
+            if (char.slowPctUntil && battleNow() < char.slowPctUntil && char.slowPctValue > 0) {
+                speed *= (1 - char.slowPctValue);
+            }
             if (char.ageSlowTimer > 0) speed *= 0.6;
             // 娃哈哈「抓人去干活」：移速 ×0.4，按当前战斗时间判定，幂等不累乘
             if (char.wahahaWorkUntil && battleNow() < char.wahahaWorkUntil) speed *= 0.4;
+            // 深海遗迹中央洋流：区域内移速 ×1.35
+            speed *= getMapSpeedMultiplier(char);
             const currentMag = Math.sqrt(char.vx * char.vx + char.vy * char.vy);
             if (currentMag > 0.001) {
                 char.vx = (char.vx / currentMag) * speed;
@@ -1118,6 +1365,36 @@
             }
         }
         
+        // 清除目标身上所有与移速相关的状态：加速、减速、黏稠、时间衰老、娃哈哈等，
+        // 并把 currentSpeed 还原到基础移速，供自由·马八撞击后重新套用 ×10。
+        function clearSpeedEffects(char) {
+            if (!char) return;
+            if (char.mabaRushTimer > 0 && Number.isFinite(char.mabaOrigSpeed)) {
+                char.currentSpeed = char.mabaOrigSpeed;
+            }
+            if (char.nigeSpeedTimer > 0 && Number.isFinite(char.nigeOrigSpeed)) {
+                char.currentSpeed = char.nigeOrigSpeed;
+            }
+            char.mabaRushTimer = 0;
+            char.mabaOrigSpeed = null;
+            char.mabaRushOwner = null;
+            char.nigeSpeedTimer = 0;
+            char.nigeOrigSpeed = null;
+            char.slowTimer = 0;
+            char.ageSlowTimer = 0;
+            char.slowPctUntil = 0;
+            char.slowPctValue = 0;
+            char.wahahaWorkUntil = 0;
+            char.viscousStacks = 0;
+            if (typeof char.clearSpeedStacks === 'function') {
+                char.clearSpeedStacks();
+            } else {
+                char.currentSpeed = [char.speed, char.baseSpeed, BASE_SPEED]
+                    .find(v => Number.isFinite(v) && v > 0) || BASE_SPEED;
+                normalizeVelocity(char);
+            }
+        }
+
         // 角色「当前自身移速倍率」：健身、糖度等自身加减益，以及黏稠 / 崩溃减速。
         // 冲锋 / 冲刺技能每帧读取它，因此减速会同步放慢冲锋，不再按固定速度无视状态。
         function getSpeedScale(char) {
@@ -1125,9 +1402,14 @@
             if (char.currentSpeed && char.speed) scale *= char.currentSpeed / char.speed;
             if (typeof char.sugar === 'number') scale *= (1.1 - char.sugar * 0.0025);
             if (char.viscousStacks > 0 || char.slowTimer > 0) scale *= 0.5;
+            // 百分比减速（班草·蜜蜂飞针）
+            if (char.slowPctUntil && battleNow() < char.slowPctUntil && char.slowPctValue > 0) {
+                scale *= (1 - char.slowPctValue);
+            }
             // 续时形态「时缚衰老」：移速 ×0.6，随计时器到期自动失效
             if (char.ageSlowTimer > 0) scale *= 0.6;
             if (char.wahahaWorkUntil && battleNow() < char.wahahaWorkUntil) scale *= 0.4;
+            scale *= getMapSpeedMultiplier(char);
             return scale;
         }
         // 冲锋 / 冲刺技能的基础速度 = 自身基础移速 × 技能倍率（位移时再乘实时 getSpeedScale）
