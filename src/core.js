@@ -143,7 +143,8 @@
             straight: '顺子挑战',
             asym: '自定义',
             tournament: '淘汰赛',
-            online: '联机对战'
+            online: '联机对战',
+            rogue: '肉鸽生存'
         };
         let matchTeams = {};
         let endlessStats = { spawned: 0, killed: 0, elapsedMs: 0 };
@@ -181,6 +182,8 @@
         // 开发者模式：双生组合、班草（暂时下架）与测试单位只在解锁后可见
         const DEV_MODE_PASSWORD = '203699';
         const DEV_ONLY_ROLE_KEYS = new Set(['SHUANGSHENG', 'SHUANGSHINIAN', 'SHUANGSHIZIHAN', 'BANCAO', 'NIGE']);
+        // 肉鸽生存禁用池：无限成长 / 无限召唤角色会破坏清波与难度曲线
+        const ROGUE_BANNED_ROLE_KEYS = new Set(['HEZIHAN', 'ROACHKING', 'LIBERTY_LEGACY']);
         const NORMAL_ROLE_LIST = ROLE_LIST.filter(role => !DEV_ONLY_ROLE_KEYS.has(role.key));
         const DEV_ROLE_LIST = ROLE_LIST.filter(role => DEV_ONLY_ROLE_KEYS.has(role.key)).concat([
             { key: 'TEST', name: '测试单位', categories: ['特殊'] }
@@ -724,6 +727,7 @@
             if (currentMode === 'tournament') return [];
             if (currentMode === 'brawl') return ['brawl'];
             if (currentMode === 'straight') return ['red'];
+            if (currentMode === 'rogue') return ['red'];
             if (currentMode === 'online') return onlineSeatTeams.slice();
             return currentMode === 'ffa' ? ['red', 'blue', 'green', 'yellow'] : ['red', 'blue'];
         }
@@ -736,6 +740,8 @@
                     return team === 'brawl' ? brawlPlayerCount : 0;
                 case 'straight':
                     return team === 'red' ? straightPlayerCount : 0;
+                case 'rogue':
+                    return team === 'red' ? 1 : 0;
                 case '2v2':
                     return team === 'red' || team === 'blue' ? 2 : 0;
                 case 'ffa':
@@ -787,6 +793,10 @@
             
             if (currentMode === 'straight') {
                 return `玩家 ${straightPlayerCount} 人挑战顺子五人组`;
+            }
+
+            if (currentMode === 'rogue') {
+                return '选择 1 名出战角色 · WASD / 方向键移动 · 普攻与技能自动 · 清波三选一';
             }
             
             return '';
@@ -964,9 +974,9 @@
             });
             // 联机模式隐藏随机配队；其他模式恢复显示（含从联机切回）
             const randomRow = document.getElementById('randomTeamRow');
-            if (randomRow) randomRow.style.display = isOnline ? 'none' : '';
+            if (randomRow) randomRow.style.display = (isOnline || currentMode === 'rogue') ? 'none' : '';
             const h3 = document.querySelector('.roster-panel h3');
-            if (h3 && !hideRoster) h3.textContent = '角色选择';
+            if (h3 && !hideRoster) h3.textContent = currentMode === 'rogue' ? '选择出战角色' : '角色选择';
             if (h3 && isOnline) h3.textContent = '联机对战';
             if (isTour) {
                 renderTournamentConfig();
@@ -1014,9 +1024,13 @@
                 const cls = `role-filter-chip${activeRoleCategory === cat ? ' active' : ''}`;
                 return `<button type="button" class="${cls}" onclick="setRoleCategory('${cat}')">${cat}</button>`;
             }).join('');
-            const rosterSource = devModeEnabled
+            const rosterBase = devModeEnabled
                 ? ROLE_LIST.concat(DEV_ROLE_LIST.filter(role => !ROLE_LIST.some(r => r.key === role.key)))
                 : NORMAL_ROLE_LIST;
+            // 肉鸽模式即使开启开发者模式也过滤掉禁用角色
+            const rosterSource = currentMode === 'rogue'
+                ? rosterBase.filter(role => !ROGUE_BANNED_ROLE_KEYS.has(role.key))
+                : rosterBase;
             const searchKey = roleSearchQuery.trim().toUpperCase();
             const visibleRoles = rosterSource.filter(role => {
                 if (activeRoleCategory !== '全部' && !(role.categories && role.categories.includes(activeRoleCategory))) return false;
@@ -1193,11 +1207,18 @@
             if (pauseBtn) pauseBtn.textContent = '暂停';
             
             setImmersiveMode(false);
+            // 肉鸽状态由 rogue.js 管理，切换模式/重置对局时一并清空
+            if (typeof rogueReset === 'function') rogueReset();
         }
         
         function setMode(mode) {
             currentMode = mode;
             resetMatchState();
+            const isRogue = mode === 'rogue';
+            // 进入肉鸽时，若槽位里残留禁用角色则直接清空
+            if (isRogue && selectionState.red && ROGUE_BANNED_ROLE_KEYS.has(selectionState.red[0])) {
+                selectionState.red[0] = null;
+            }
             
             const modeLabel = document.getElementById('modeTriggerName');
             if (modeLabel) modeLabel.textContent = MODE_LABELS[mode] || '模式';
@@ -1220,28 +1241,36 @@
             const pauseBtn = document.getElementById('pauseBtn');
             if (pauseBtn) pauseBtn.style.display = mode === 'online' ? 'none' : '';
             const seedControl = document.getElementById('seedControl');
-            if (seedControl) seedControl.style.display = mode === 'online' ? 'none' : '';
+            if (seedControl) seedControl.style.display = (mode === 'online' || isRogue) ? 'none' : '';
             const copyUrlBtn = document.getElementById('copyUrlBtn');
-            if (copyUrlBtn) copyUrlBtn.style.display = mode === 'online' ? 'none' : '';
+            if (copyUrlBtn) copyUrlBtn.style.display = (mode === 'online' || isRogue) ? 'none' : '';
             
             const isFfa = mode === 'ffa';
             const isBrawl = mode === 'brawl';
             document.getElementById('redHpItem').style.display = isBrawl ? 'none' : 'flex';
-            document.getElementById('blueHpItem').style.display = isBrawl ? 'none' : 'flex';
+            document.getElementById('blueHpItem').style.display = (isBrawl || isRogue) ? 'none' : 'flex';
             document.getElementById('greenHpItem').style.display = isFfa ? 'flex' : 'none';
             document.getElementById('yellowHpItem').style.display = isFfa ? 'flex' : 'none';
             document.getElementById('endlessStats').style.display = mode === 'nigeTeam' ? 'flex' : 'none';
             document.getElementById('brawlStats').style.display = isBrawl ? 'flex' : 'none';
+            const rogueStatsEl = document.getElementById('rogueStats');
+            if (rogueStatsEl) rogueStatsEl.style.display = isRogue ? 'flex' : 'none';
+            // 肉鸽模式只显示玩家自身血量，标签改为「你」
+            const redHpLabel = document.querySelector('#redHpItem span');
+            if (redHpLabel) redHpLabel.textContent = isRogue ? '你' : '红方';
             document.getElementById('blueTeamLabel').textContent =
-                mode === 'nigeTeam' ? '军团:' : (mode === 'straight' ? '顺子:' : '蓝方:');
+                isRogue ? '敌人:' : (mode === 'nigeTeam' ? '军团:' : (mode === 'straight' ? '顺子:' : '蓝方:'));
             
             // 调试面板不再随自定义模式自动弹出，统一由右上角按钮控制
             setTestPanelOpen(false);
             const startBtn = document.getElementById('startBattleBtn');
-            if (startBtn) startBtn.style.display = (mode === 'tournament' || mode === 'online') ? 'none' : '';
-            // 联机模式隐藏自动测试入口，避免误触打断房间对局
+            if (startBtn) {
+                startBtn.style.display = (mode === 'tournament' || mode === 'online') ? 'none' : '';
+                startBtn.textContent = isRogue ? '开始肉鸽' : '开始对战';
+            }
+            // 联机 / 肉鸽隐藏自动测试入口，避免误触打断对局
             const autoTestBtn = document.getElementById('autoTestBtn');
-            if (autoTestBtn) autoTestBtn.style.display = mode === 'online' ? 'none' : '';
+            if (autoTestBtn) autoTestBtn.style.display = (mode === 'online' || isRogue) ? 'none' : '';
             // 联机对局没有“再来一局”，统一返回房间结算；联机配方回放仍可继续本地对局
             const freshGameBtn = document.getElementById('freshGameBtn');
             if (freshGameBtn) freshGameBtn.style.display = (mode === 'online' && !onlineReplayActive) ? 'none' : '';

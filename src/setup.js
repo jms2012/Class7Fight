@@ -4,7 +4,8 @@
             const atk = { red: 1, blue: 1, green: 1, yellow: 1 };
             // 仅对双方人数固定的对抗模式生效；无限尼格、混战、各自为战不属于此类配平
             if (!asymBalanceEnabled || currentMode === 'tournament' || currentMode === 'nigeTeam'
-                || currentMode === 'ffa' || currentMode === 'brawl' || currentMode === 'online') return { hp, atk };
+                || currentMode === 'ffa' || currentMode === 'brawl' || currentMode === 'online'
+                || currentMode === 'rogue') return { hp, atk };
 
             // 必须在全部单位生成后调用：从实际阵容读取基准血量 / 攻击倍率，
             // 因此 1v2、1v3 以及任意人数差、任意角色组合都按同一比例公式配平。
@@ -54,7 +55,10 @@
             // 联机车轮战同时只上场 1 人，地图按 1v1 尺寸；同时上场/大乱斗按实际人数
             let totalSlots = Object.keys(teams)
                 .reduce((sum, team) => sum + (teams[team] ? teams[team].length : 0), 0);
-            if (currentMode === 'online' && onlineRoomMode === 'relay3') {
+            if (currentMode === 'rogue') {
+                // 肉鸽：无限刷怪，使用专用大地图（900×900）
+                totalSlots = 16;
+            } else if (currentMode === 'online' && onlineRoomMode === 'relay3') {
                 totalSlots = onlineFormation === 'simul' ? 6 : 2;
             } else if (currentMode === 'online' && onlineRoomMode === 'coop') {
                 // 合作生存：玩家 2-4 人 + 同屏敌军，给足活动空间
@@ -63,7 +67,7 @@
                 // 非自定义多人车轮战同时只上场 1 人，地图按队伍数量计算
                 totalSlots = currentMode === '2v2' ? 2 : getVisibleTeams().length;
             }
-            applyMapSize(computeMapSize(totalSlots));
+            applyMapSize(currentMode === 'rogue' ? 900 : computeMapSize(totalSlots));
             
             const mapWidth = WIDTH - PADDING * 2;
             const mapHeight = HEIGHT - PADDING * 2;
@@ -92,6 +96,11 @@
             if (currentMode === 'classic') {
                 spawnTeam(teams.red, 'red', leftX, midY, 0, matchHandicap.red);
                 spawnTeam(teams.blue, 'blue', rightX, midY, 0, matchHandicap.blue);
+            } else if (currentMode === 'rogue') {
+                // 肉鸽生存：玩家单人生成在场地中央，敌军由 rogue.js 按波次从场边刷新
+                const centerX = PADDING + mapWidth / 2;
+                const centerY = PADDING + mapHeight / 2;
+                spawnTeam(teams.red, 'red', centerX, centerY, 0, 1);
             } else if (currentMode === 'online') {
                 if (onlineRoomMode === 'coop') {
                     // 合作生存：两名玩家同属红方，各自阵容按席位分开生成，便于统计与救援
@@ -269,6 +278,18 @@
                     return;
                 }
                 teams = { red: roles, blue: STRAIGHT_TEAM_TYPES.slice() };
+            } else if (currentMode === 'rogue') {
+                // 肉鸽生存：只读取红方 1 名出战角色，敌军按波次动态生成
+                const roles = readTeamSelection('red');
+                if (!roles) {
+                    alert('请先选择出战角色');
+                    return;
+                }
+                if (ROGUE_BANNED_ROLE_KEYS.has(roles[0])) {
+                    alert('该角色不参与肉鸽模式，请重新选择');
+                    return;
+                }
+                teams = { red: [roles[0]], blue: [] };
             } else if (currentMode === 'online' && onlineRoomMode === 'coop') {
                 // 合作生存：两名玩家的选角合并为同一支红方队伍，AI 波次由引擎生成
                 const redLine = [];
@@ -301,6 +322,8 @@
             currentBlueChar = teams.blue ? teams.blue[0] : '';
             
             setupMatch(teams);
+            // 肉鸽：角色生成后再启动波次与 WASD 操控
+            if (currentMode === 'rogue' && typeof rogueStartRun === 'function') rogueStartRun();
         }
         
         // ===== 本局配方：种子 + 模式 + 阵容，支持重看与 URL 分享 =====
@@ -859,7 +882,8 @@
             startGame(sharedRecipe.seed);       // 打开链接即自动开局，别人打开即复现
         } else {
             renderRoster();
-            setMode('classic');
+            // 独立肉鸽页面强制进入肉鸽模式，普通对战页保持经典模式
+            setMode(window.ROGUE_PAGE ? 'rogue' : 'classic');
         }
         
         requestAnimationFrame(gameLoop);

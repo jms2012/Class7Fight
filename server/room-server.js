@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
+const { EventEmitter } = require('events');
 
 const PORT = parseInt(process.env.PORT, 10) || 8787;
 const ROOT = path.resolve(__dirname, '..');
@@ -115,19 +116,185 @@ function loadRoleKeySet() {
 }
 const ROLE_KEYS = loadRoleKeySet();
 
-// ===== 静态文件 =====
-const server = http.createServer(function (req, res) {
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-        res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('Method Not Allowed');
+// ===== HTTP 轮询传输 =====
+// 部分网关会拦截带 Origin 头的 WebSocket 升级请求，这里提供等价的 HTTP 轮询通道，
+// 把 open / send / recv / close 直接喂给同一套房间逻辑。
+const POLL_IDLE_MS = 45 * 1000;
+const POLL_MAX_QUEUE = 500;
+const POLL_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+const pollSessions = new Map();
+
+function pollJson(res, status, payload) {
+    const body = JSON.stringify(payload);
+    res.writeHead(status, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Length': Buffer.byteLength(body),
+        'Cache-Control': 'no-store',
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS'
+    });
+    res.end(body);
+}
+
+// 用 EventEmitter 模拟 WebSocket 接口，复用 wss 的连接处理逻辑
+function createPollSession(id) {
+    const session = { base: 0, queue: [], lastSeen: Date.now(), ws: null };
+    const fakeWs = new EventEmitter();
+    fakeWs.readyState = 1;
+    fakeWs.isAlive = true;
+    fakeWs.clientIp = 'poll:' + id;
+    fakeWs.rateStart = 0;
+    fakeWs.rateCount = 0;
+    fakeWs.roomCode = null;
+    fakeWs.side = null;
+    fakeWs.ping = function () {};
+    fakeWs.terminate = function () { fakeWs.close(1001); };
+    fakeWs.send = function (data) {
+        if (fakeWs.readyState !== 1) return;
+        session.queue.push(String(data));
+        if (session.queue.length > POLL_MAX_QUEUE) {
+            const drop = session.queue.length - POLL_MAX_QUEUE;
+            session.queue.splice(0, drop);
+            session.base += drop;
+        }
+    };
+    fakeWs.close = function (code) {
+        if (fakeWs.readyState === 3) return;
+        fakeWs.readyState = 3;
+        fakeWs.emit('close', code || 1000, '');
+    };
+    session.ws = fakeWs;
+    return session;
+}
+
+function handlePollRequest(req, res, pathname) {
+    if (req.method === 'OPTIONS') {
+        res.writeHead(204, {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Headers': 'Content-Type',
+            'Access-Control-Allow-Methods': 'POST, OPTIONS'
+        });
+        res.end();
         return;
     }
+    if (req.method !== 'POST') {
+        pollJson(res, 405, { error: 'method' });
+        return;
+    }
+    const action = pathname.slice('/api/poll/'.length);
+    const chunks = [];
+    let received = 0;
+    let aborted = false;
+    req.on('data', function (chunk) {
+        received += chunk.length;
+        if (received > MAX_MESSAGE_BYTES + 1024) {
+            aborted = true;
+            pollJson(res, 413, { error: 'too large' });
+            req.destroy();
+            return;
+        }
+        chunks.push(chunk);
+    });
+    req.on('error', function () { /* 客户端中断，忽略 */ });
+    req.on('end', function () {
+        if (aborted) return;
+        let body;
+        try {
+            body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        } catch (e) {
+            pollJson(res, 400, { error: 'bad json' });
+            return;
+        }
+        const id = body && typeof body.id === 'string' ? body.id : '';
+        if (!POLL_ID_RE.test(id)) {
+            pollJson(res, 400, { error: 'bad id' });
+            return;
+        }
+        if (action === 'open') {
+            if (pollSessions.size >= MAX_CONNECTIONS * 2) {
+                pollJson(res, 503, { error: 'busy' });
+                return;
+            }
+            const old = pollSessions.get(id);
+            if (old) {
+                old.ws.close(1000);
+                pollSessions.delete(id);
+            }
+            const session = createPollSession(id);
+            pollSessions.set(id, session);
+            wss.emit('connection', session.ws, {
+                headers: {},
+                socket: { remoteAddress: session.ws.clientIp }
+            });
+            pollJson(res, 200, { ok: true });
+            return;
+        }
+        const session = pollSessions.get(id);
+        if (!session) {
+            pollJson(res, 410, { error: 'expired' });
+            return;
+        }
+        session.lastSeen = Date.now();
+        if (action === 'send') {
+            const data = typeof body.data === 'string' ? body.data : '';
+            if (data.length > MAX_MESSAGE_BYTES) {
+                pollJson(res, 413, { error: 'too large' });
+                return;
+            }
+            session.ws.emit('message', Buffer.from(data));
+            pollJson(res, 200, { ok: true });
+            return;
+        }
+        if (action === 'recv') {
+            const cursor = Number.isFinite(body.cursor) ? Math.max(0, Math.floor(body.cursor)) : 0;
+            const from = Math.max(session.base, cursor);
+            const skip = from - session.base;
+            const messages = session.queue.slice(skip);
+            session.queue = session.queue.slice(skip);
+            session.base = from;
+            pollJson(res, 200, {
+                cursor: session.base + session.queue.length,
+                messages: messages
+            });
+            return;
+        }
+        if (action === 'close') {
+            session.ws.close(1000);
+            pollSessions.delete(id);
+            pollJson(res, 200, { ok: true });
+            return;
+        }
+        pollJson(res, 404, { error: 'not found' });
+    });
+}
+
+setInterval(function () {
+    const now = Date.now();
+    pollSessions.forEach(function (session, id) {
+        if (now - session.lastSeen <= POLL_IDLE_MS) return;
+        session.ws.close(1001);
+        pollSessions.delete(id);
+    });
+}, 10 * 1000).unref();
+
+// ===== 静态文件 =====
+const server = http.createServer(function (req, res) {
     let pathname;
     try {
         pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     } catch (e) {
         res.writeHead(400);
         res.end('Bad Request');
+        return;
+    }
+    if (pathname.indexOf('/api/poll/') === 0) {
+        handlePollRequest(req, res, pathname);
+        return;
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+        res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Method Not Allowed');
         return;
     }
     if (pathname === '/healthz') {

@@ -227,8 +227,7 @@
                 if (!otherChar) return;
                 
                 const baseAngle = Math.atan2(otherChar.y - this.y, otherChar.x - this.x);
-                const spreadAngle = (rng() - 0.5) * 0.2;
-                const angle = baseAngle + spreadAngle;
+                const angle = baseAngle;
                 
                 let baseDamage = Math.floor(rng() * 31) + 50;
                 if (this.comboCount > 0) {
@@ -9623,11 +9622,11 @@
                 
                 if (this.isTyping && this.currentExpression) {
                     const typedText = this.currentExpression.substring(0, this.typingIndex + 1);
-                    ctx.fillStyle = '#8e44ad';
+                    ctx.fillStyle = this.color;
                     ctx.font = 'bold 10px Arial';
                     ctx.fillText(typedText + '|', 0, -this.radius - 26);
                 } else if (this.expression && this.expressionRemain > 0) {
-                    ctx.fillStyle = '#8e44ad';
+                    ctx.fillStyle = this.color;
                     ctx.font = 'bold 9px Arial';
                     ctx.fillText(this.expression, 0, -this.radius - 26);
                 }

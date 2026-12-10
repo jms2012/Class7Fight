@@ -2380,6 +2380,12 @@
             if (typeof updateMapZoneDamage === 'function') updateMapZoneDamage();
             updateTeamStats();
             
+            // 肉鸽生存：波次推进、强化与胜负由 rogue.js 独立结算
+            if (currentMode === 'rogue' && typeof rogueUpdate === 'function') {
+                rogueUpdate();
+                return;
+            }
+            
             // 联机车轮战：先补上替补，再做胜负判定
             if (typeof updateRelayReserves === 'function') updateRelayReserves();
             
@@ -2393,7 +2399,7 @@
             const activeTeams = teamsInPlay.filter(team => isTeamActive(team));
             
             // 自定义模式默认是沙盒（不自动结算），勾选「自动结算」后与其他模式一致
-            if ((currentMode !== 'asym' || asymAutoEnd) && characters.length > 0 && teamsInPlay.length > 0 && activeTeams.length <= 1) {
+            if (currentMode !== 'rogue' && (currentMode !== 'asym' || asymAutoEnd) && characters.length > 0 && teamsInPlay.length > 0 && activeTeams.length <= 1) {
                 if (activeTeams.length === 0) {
                     endDraw();
                 } else {

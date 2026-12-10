@@ -1,0 +1,392 @@
+/* 肉鸽生存页面：在 game.html 的结构上隐藏无关区域，并补充本轮强化 / 三选一弹层 */
+
+.rogue-page .mode-trigger,
+.rogue-page .dev-fab,
+.rogue-page .asym-controls,
+.rogue-page .room-inline,
+.rogue-page .random-team-row,
+.rogue-page #endlessStats,
+.rogue-page #brawlStats,
+.rogue-page #coopStats,
+.rogue-page #autoTestBtn,
+.rogue-page #seedControl,
+.rogue-page #copyUrlBtn,
+.rogue-page #showBracketBtn {
+    display: none !important;
+}
+
+/* 右侧只保留肉鸽强化面板与角色速查 */
+.rogue-page #sideLivePanel,
+.rogue-page #sideRecentPanel {
+    display: none !important;
+}
+
+.rogue-page .right-panel {
+    width: 220px;
+}
+
+.rogue-page .top-action {
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+
+.rogue-page .rogue-restart {
+    border-color: rgba(231, 76, 60, 0.55);
+    color: #ffd7d2;
+}
+
+.rogue-page .rogue-restart:hover {
+    background: rgba(231, 76, 60, 0.22);
+    border-color: rgba(255, 120, 110, 0.75);
+    color: #fff;
+}
+
+/* 画布上的波次横幅 */
+.rogue-page .game-container {
+    position: relative;
+}
+
+.rogue-wave-banner {
+    position: absolute;
+    left: 50%;
+    top: 16%;
+    transform: translate(-50%, -10px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 24px;
+    border-radius: 14px;
+    background: rgba(8, 14, 26, 0.84);
+    border: 1px solid rgba(120, 165, 245, 0.55);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    color: #eaf1ff;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.rogue-wave-banner.show {
+    animation: rogueBannerShow 1.8s ease forwards;
+}
+
+.rogue-wave-banner.boss {
+    background: rgba(62, 12, 18, 0.88);
+    border-color: rgba(255, 110, 100, 0.8);
+    box-shadow: 0 12px 34px rgba(180, 30, 30, 0.48);
+}
+
+.rogue-banner-main {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #fff;
+    text-shadow: 0 0 18px rgba(91, 141, 255, 0.7);
+}
+
+.rogue-wave-banner.boss .rogue-banner-main {
+    color: #ffd7d2;
+    text-shadow: 0 0 20px rgba(255, 90, 80, 0.85);
+}
+
+.rogue-banner-sub {
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: #9fb2d2;
+}
+
+@keyframes rogueBannerShow {
+    0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
+    14% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    72% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -10px) scale(0.98); }
+}
+
+/* 顶部波次 / 击杀信息 */
+.rogue-page #rogueStats {
+    background: rgba(20, 31, 53, 0.92);
+    border: 1px solid rgba(91, 141, 255, 0.35);
+    color: #c9d7ef;
+}
+
+.rogue-page #rogueStats b {
+    color: #7fb0ff;
+}
+
+/* 右侧本轮强化列表 */
+.rogue-upgrade-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.rogue-upgrade-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(91, 141, 255, 0.1);
+    border: 1px solid rgba(91, 141, 255, 0.28);
+    color: #dbe7ff;
+    font-size: 12.5px;
+}
+
+.rogue-upgrade-item b {
+    color: #7fb0ff;
+    font-size: 12px;
+}
+
+.rogue-empty {
+    padding: 10px 8px;
+    color: #8fa0c0;
+    font-size: 12px;
+    text-align: center;
+    border: 1px dashed rgba(120, 150, 210, 0.35);
+    border-radius: 8px;
+}
+
+.rogue-tip {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(120, 150, 210, 0.28);
+    color: #8fa0c0;
+    font-size: 11.5px;
+    line-height: 1.7;
+}
+
+/* 三选一强化弹层 */
+.rogue-reward-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(4, 8, 16, 0.74);
+    backdrop-filter: blur(6px);
+}
+
+.rogue-reward-panel {
+    width: min(780px, 94vw);
+    padding: 22px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(20, 31, 53, 0.99), rgba(11, 18, 32, 0.99));
+    border: 1px solid rgba(91, 141, 255, 0.4);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    color: #c9d7ef;
+    animation: rogueRewardIn 0.18s ease-out;
+}
+
+@keyframes rogueRewardIn {
+    from { transform: translateY(10px) scale(0.98); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}
+
+.rogue-reward-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.rogue-reward-head h3 {
+    color: #fff;
+    font-size: 20px;
+    letter-spacing: 0.04em;
+}
+
+.rogue-reward-head span {
+    color: #8fa0c0;
+    font-size: 12px;
+}
+
+.rogue-reward-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.rogue-upgrade-choice {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    min-height: 148px;
+    padding: 16px 14px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(91, 141, 255, 0.35);
+    background: linear-gradient(160deg, rgba(36, 56, 96, 0.95), rgba(16, 26, 44, 0.98));
+    color: #e8eefc;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.rogue-upgrade-choice:hover {
+    transform: translateY(-3px);
+    border-color: rgba(130, 175, 255, 0.8);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4);
+}
+
+.rogue-upgrade-index {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #5b8dff, #2f5fd0);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.rogue-upgrade-name {
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+}
+
+.rogue-upgrade-desc {
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: #9fb2d2;
+}
+
+/* 商店 */
+.rogue-shop-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(4, 8, 16, 0.74);
+    backdrop-filter: blur(6px);
+}
+
+.rogue-shop-panel {
+    width: min(720px, 94vw);
+    padding: 22px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(38, 31, 16, 0.99), rgba(18, 14, 8, 0.99));
+    border: 1px solid rgba(241, 196, 15, 0.45);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    color: #e8e0c8;
+    animation: rogueRewardIn 0.18s ease-out;
+}
+
+.rogue-shop-head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.rogue-shop-head h3 {
+    margin: 0;
+    flex: 0 0 auto;
+    color: #ffd75e;
+    font-size: 20px;
+    letter-spacing: 0.04em;
+}
+
+.rogue-shop-head span {
+    flex: 1;
+    min-width: 0;
+    color: #bfae86;
+    font-size: 12px;
+}
+
+.rogue-shop-head span b {
+    color: #ffd75e;
+}
+
+.rogue-shop-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.rogue-shop-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(241, 196, 15, 0.35);
+    background: linear-gradient(160deg, rgba(74, 60, 24, 0.92), rgba(28, 22, 10, 0.98));
+    color: #f4ead0;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.rogue-shop-item:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 216, 92, 0.8);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4);
+}
+
+.rogue-shop-item.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.rogue-shop-name {
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff3cf;
+}
+
+.rogue-shop-desc {
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #c4b58d;
+}
+
+.rogue-shop-price {
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffd75e;
+}
+
+.rogue-shop-tip {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 11.5px;
+    color: #9a8d6a;
+}
+
+@media (max-width: 640px) {
+    .rogue-shop-grid { grid-template-columns: 1fr; }
+}
+
+/* 结算：肉鸽只保留「再来一局」 */
+.rogue-page .game-over-recipe,
+.rogue-page .game-over-damage,
+.rogue-page .game-over-content .recipe-btns {
+    display: none !important;
+}
+
+@media (max-width: 1100px) {
+    .rogue-page .right-panel { display: none; }
+}
+
+@media (max-width: 720px) {
+    .rogue-reward-grid { grid-template-columns: 1fr; }
+    .rogue-upgrade-choice { min-height: 0; }
+}

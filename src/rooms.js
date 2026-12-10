@@ -331,6 +331,109 @@ function resetRoomClientState() {
 }
 
 // ===== WebSocket =====
+// WebSocket 被网关拦截时的 HTTP 轮询传输，接口与 WebSocket 保持一致
+function PollingRoomSocket(url) {
+    const parsed = new URL(url);
+    this.__url = url;
+    this.readyState = 0;
+    this.onopen = null;
+    this.onmessage = null;
+    this.onerror = null;
+    this.onclose = null;
+    this._origin = (parsed.protocol === 'wss:' ? 'https:' : 'http:') + '//' + parsed.host;
+    this._id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    this._cursor = 0;
+    this._closed = false;
+    this._timer = null;
+    this._open();
+}
+
+PollingRoomSocket.prototype._post = function (action, payload) {
+    const body = Object.assign({ id: this._id }, payload || {});
+    return fetch(this._origin + '/api/poll/' + action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify(body),
+        cache: 'no-store',
+        credentials: 'omit'
+    }).then(function (res) {
+        if (!res.ok) throw new Error('poll http ' + res.status);
+        return res.json();
+    });
+};
+
+PollingRoomSocket.prototype._open = function () {
+    const self = this;
+    this._post('open').then(function () {
+        if (self._closed) return;
+        self.readyState = 1;
+        if (self.onopen) self.onopen({});
+        self._schedule(0);
+    }).catch(function () {
+        self._fail();
+    });
+};
+
+PollingRoomSocket.prototype._schedule = function (delay) {
+    const self = this;
+    if (this._timer) clearTimeout(this._timer);
+    this._timer = setTimeout(function () { self._recv(); }, delay);
+};
+
+PollingRoomSocket.prototype._recv = function () {
+    if (this._closed || this.readyState !== 1) return;
+    const self = this;
+    this._post('recv', { cursor: this._cursor }).then(function (data) {
+        if (self._closed || self.readyState !== 1) return;
+        if (data && Array.isArray(data.messages)) {
+            if (typeof data.cursor === 'number') self._cursor = data.cursor;
+            data.messages.forEach(function (text) {
+                if (self.onmessage) self.onmessage({ data: text });
+            });
+        }
+        self._schedule(500);
+    }).catch(function () {
+        self._fail();
+    });
+};
+
+PollingRoomSocket.prototype.send = function (data) {
+    if (this.readyState !== 1) return;
+    const self = this;
+    this._post('send', { data: String(data) }).catch(function () {
+        self._fail();
+    });
+};
+
+PollingRoomSocket.prototype.close = function () {
+    if (this._closed) return;
+    this._closed = true;
+    this.readyState = 3;
+    if (this._timer) clearTimeout(this._timer);
+    this._post('close').catch(function () {});
+    if (this.onclose) this.onclose({ code: 1000, wasClean: true });
+};
+
+PollingRoomSocket.prototype._fail = function () {
+    if (this._closed) return;
+    this._closed = true;
+    this.readyState = 3;
+    if (this._timer) clearTimeout(this._timer);
+    if (this.onerror) this.onerror({});
+    if (this.onclose) this.onclose({ code: 1006, wasClean: false });
+};
+
+// 网关会拦截带 Origin 的 WebSocket 升级，同源 traesite.cn 站点直接走轮询
+function shouldUsePolling(url) {
+    try {
+        const target = new URL(url);
+        if (target.host.toLowerCase() !== location.host.toLowerCase()) return false;
+        return /\.traesite\.cn$/i.test(location.hostname);
+    } catch (e) {
+        return false;
+    }
+}
+
 function connectRoomSocket(url) {
     if (roomSocket && roomSocket.readyState === 1 && roomSocket.__url === url) {
         return Promise.resolve(roomSocket);
@@ -345,7 +448,7 @@ function connectRoomSocket(url) {
         let settled = false;
         let ws;
         try {
-            ws = new WebSocket(url);
+            ws = shouldUsePolling(url) ? new PollingRoomSocket(url) : new WebSocket(url);
         } catch (e) {
             reject(new Error('服务器地址无效'));
             return;

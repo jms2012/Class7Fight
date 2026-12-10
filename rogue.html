@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猎7班大乱斗 · 肉鸽生存</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="src/styles/game.css?v=20261210a">
+    <link rel="stylesheet" href="src/styles/rogue.css?v=20261210e">
+    <script>window.ROGUE_PAGE = true;</script>
+</head>
+<body class="rogue-page">
+    <header class="top-bar">
+        <h1>肉鸽生存<span class="brand-sub">ROGUE SURVIVAL</span></h1>
+        <div class="top-actions">
+            <button class="mode-trigger" id="modeTrigger" type="button" onclick="openModePanel()">
+                <span class="mode-trigger-caption">当前模式</span>
+                <span class="mode-trigger-name" id="modeTriggerName">肉鸽生存</span>
+                <span class="mode-trigger-caret">▾</span>
+            </button>
+            <a class="top-action" href="index.html">返回主页</a>
+            <button class="top-action" type="button" onclick="openCodexOverlay()">角色图鉴</button>
+            <button class="top-action" type="button" onclick="openSettingsPanel()">设置</button>
+            <button class="top-action rogue-restart" type="button" onclick="restartRogueRun()">重新开始</button>
+            <button class="top-action" type="button" onclick="openCreditsPanel()">制作人员</button>
+            <button class="dev-fab" id="devModeBtn" type="button" title="解锁代码内隐藏单位">
+                <span class="dot"></span><span class="dev-fab-label">开发者模式</span>
+            </button>
+            <button class="dev-fab test-fab" id="testPanelBtn" type="button" onclick="toggleTestPanel()" style="display:none;">调试面板</button>
+        </div>
+    </header>
+
+    <main class="main-layout">
+        <section class="left-panel">
+            <div class="roster-panel">
+                <h3>选择出战角色</h3>
+                <div class="asym-controls" id="asymControls">
+                    <div class="asym-row">
+                        <label>红方人数
+                            <input type="number" id="asymRedCount" min="1" max="8" value="1">
+                        </label>
+                        <label>蓝方人数
+                            <input type="number" id="asymBlueCount" min="1" max="8" value="2">
+                        </label>
+                    </div>
+                    <label class="asym-balance">
+                        <input type="checkbox" id="asymBalance" checked> 非对称配平
+                    </label>
+                    <label class="asym-balance">
+                        <input type="checkbox" id="asymAutoEnd"> 自动结算
+                    </label>
+                    <label class="asym-balance">
+                        <input type="checkbox" id="asymAllowDup" checked> 允许同队选择相同角色
+                    </label>
+                </div>
+                <div class="asym-controls" id="ffaControls">
+                    <label>每方人数
+                        <select id="ffaCount">
+                            <option value="1" selected>1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="asym-controls" id="relayControls">
+                    <div class="relay-row">
+                        <span class="relay-label">多人上场方式</span>
+                        <div class="relay-chips">
+                            <button class="room-chip active" id="relayChipSimul" type="button" onclick="setMultiFormation(false)">同时上场</button>
+                            <button class="room-chip" id="relayChipRelay" type="button" onclick="setMultiFormation(true)">车轮战</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="asym-controls" id="nigeControls">
+                    <label>玩家人数
+                        <select id="nigePlayerCount">
+                            <option value="1" selected>1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="asym-controls" id="brawlControls">
+                    <label>玩家人数
+                        <select id="brawlPlayerCount">
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4" selected>4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8">8</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="asym-controls" id="straightControls">
+                    <label>玩家人数
+                        <select id="straightPlayerCount">
+                            <option value="1">1</option>
+                            <option value="2" selected>2</option>
+                            <option value="3">3</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="asym-controls" id="tournamentControls">
+                    <label>参赛人数
+                        <input type="number" id="tournamentPlayerCount" min="2" value="8" onchange="renderTournamentConfig()">
+                    </label>
+                    <div class="roster-hint" id="tournamentPickHint" style="text-align:left;"></div>
+                    <div id="tournamentPlayerList"></div>
+                    <button class="btn btn-primary" onclick="startTournament()">开始淘汰赛</button>
+                </div>
+                <div class="asym-controls" id="onlineControls">
+                    <div class="online-status" id="onlineStatus">未连接</div>
+                    <div class="room-mini" id="roomMini" style="display:none;"></div>
+                    <button class="btn btn-primary" id="roomLobbyBtn" type="button" onclick="openRoomLobby()">打开联机大厅</button>
+                    <button class="btn btn-ghost" id="roomLeaveBtn" type="button" onclick="leaveRoom()" style="display:none;">离开房间</button>
+                </div>
+                <div class="room-inline" id="roomInline" style="display:none;"></div>
+                <div class="random-team-row" id="randomTeamRow">
+                    <button class="btn" onclick="randomizeTeams()">随机配队</button>
+                </div>
+                <div class="slot-area" id="slotArea"></div>
+                <div class="roster-hint" id="rosterHint"></div>
+                <div class="roster-section-label">可选角色</div>
+                <input class="role-search" id="roleSearch" type="search" placeholder="搜索角色名 / 代码…" autocomplete="off" oninput="setRoleSearch(this.value)">
+                <div class="role-filter" id="roleFilter"></div>
+                <div class="role-grid" id="roleGrid"></div>
+            </div>
+        </section>
+
+        <section class="game-area">
+            <div class="battle-panel">
+                <div class="battle-head">
+                    <span class="battle-title">肉鸽生存</span>
+                    <span class="battle-sub">WASD 移动 · 自动攻击 · 20 波</span>
+                </div>
+                <div class="game-container">
+                    <canvas id="gameCanvas" width="400" height="400"></canvas>
+                    <div class="rogue-wave-banner" id="rogueWaveBanner"></div>
+                </div>
+
+                <div class="game-controls">
+                    <div class="btn-group">
+                        <button class="btn btn-ghost" id="pauseBtn" onclick="togglePause()">暂停</button>
+                        <button class="btn btn-primary" id="startBattleBtn" onclick="startCurrentMode()">开始肉鸽</button>
+                        <button class="btn btn-ghost" id="rogueShopBtn" onclick="toggleRogueShop()">商店</button>
+                        <button class="btn btn-ghost" id="autoTestBtn" onclick="handleAutoTestClick()">自动测试</button>
+                    </div>
+
+                    <div class="speed-control">
+                        <label>游戏速度</label>
+                        <input type="range" id="speedSlider" min="0.2" max="10" step="0.1" value="1.5">
+                        <span id="speedValue">1.5x</span>
+                    </div>
+
+                    <div class="seed-control" id="seedControl">
+                        <label for="seedInput">种子</label>
+                        <input type="text" id="seedInput" placeholder="留空随机" autocomplete="off">
+                        <button class="btn btn-ghost" id="showBracketBtn" onclick="showTournamentPanel()" style="display:none;">查看对阵图</button>
+                    </div>
+
+                    <div class="stats">
+                        <div class="stat-item" id="redHpItem">
+                            <span>你</span>
+                            <span class="stat-value red-team" id="redHpDisplay">1000</span>
+                        </div>
+                        <div class="stat-item" id="blueHpItem">
+                            <span id="blueTeamLabel">敌人:</span>
+                            <span class="stat-value blue-team" id="blueHpDisplay">1000</span>
+                        </div>
+                        <div class="stat-item" id="greenHpItem" style="display:none;">
+                            <span>绿方</span>
+                            <span class="stat-value green-team" id="greenHpDisplay">1000</span>
+                        </div>
+                        <div class="stat-item" id="yellowHpItem" style="display:none;">
+                            <span>黄方</span>
+                            <span class="stat-value yellow-team" id="yellowHpDisplay">1000</span>
+                        </div>
+                    </div>
+
+                    <div class="endless-stats" id="endlessStats">
+                        <span>出兵: <b id="endlessSpawned">0</b></span>
+                        <span>击杀: <b id="endlessKilled">0</b></span>
+                        <span>存活: <b id="endlessTime">0.0s</b></span>
+                        <span>节奏: <b id="endlessInterval">1.00s</b></span>
+                        <span>军团血量: <b id="endlessHpMul">×1.0</b></span>
+                        <span>军团攻击: <b id="endlessAtkMul">×1.0</b></span>
+                    </div>
+
+                    <div class="endless-stats" id="brawlStats"></div>
+
+                    <div class="coop-stats" id="coopStats" style="display:none;">
+                        <span>波次 <b id="coopWave">第 1 / 10 波</b></span>
+                        <span>状态 <b id="coopPhase">进攻中</b></span>
+                        <span>剩余敌军 <b id="coopEnemy">0 名</b></span>
+                        <span>增益 <b id="coopBuff">—</b></span>
+                    </div>
+
+                    <div class="coop-stats" id="rogueStats" style="display:none;">
+                        <span>时间 <b id="rogueTime">00:00</b></span>
+                        <span>状态 <b id="roguePhase">待开始</b></span>
+                        <span>敌人 <b id="rogueEnemy">0 名</b></span>
+                        <span>击杀 <b id="rogueKills">0</b></span>
+                        <span>等级 <b id="rogueLevel">Lv.1</b></span>
+                        <span>经验 <b id="rogueExp">0 / 20</b></span>
+                        <span>金币 <b id="rogueGold">0</b></span>
+                        <span>强化 <b id="rogueUpgrades">0</b></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <aside class="right-panel">
+            <section class="side-panel" id="sideRoguePanel">
+                <h4 class="leaderboard-title">本轮强化</h4>
+                <div id="rogueUpgradeList" class="rogue-upgrade-list"></div>
+                <div class="rogue-tip">WASD / 方向键移动<br>普攻与技能自动释放<br>升级后按 1 / 2 / 3 选择强化<br>金币可在商店购买补给</div>
+            </section>
+            <section class="side-panel" id="sideRolePanel" style="display:none;">
+                <h4 class="leaderboard-title">角色速查</h4>
+                <div id="roleCardBody"></div>
+            </section>
+            <section class="side-panel" id="sideLivePanel">
+                <h4 class="leaderboard-title">实时战况</h4>
+                <div id="liveBody"></div>
+            </section>
+            <section class="side-panel" id="sideRecentPanel">
+                <h4 class="leaderboard-title">最近对局</h4>
+                <div id="recentBody"></div>
+            </section>
+        </aside>
+    </main>
+
+    <div class="game-over-overlay" id="gameOverOverlay">
+        <div class="game-over-content">
+            <div class="game-over-title" id="gameOverTitle">肉鸽结束</div>
+            <div class="game-over-info" id="gameOverInfo"></div>
+            <div class="game-over-damage" id="gameOverDamage"></div>
+            <div class="game-over-recipe" id="gameOverRecipe"></div>
+            <div class="recipe-btns">
+                <button class="btn" onclick="replayMatch()">重看本局</button>
+                <button class="btn" id="copyUrlBtn" onclick="copyMatchUrl()">复制本局链接</button>
+                <button class="btn" id="backToBracketBtn" onclick="showTournamentPanel()" style="display:none;">返回对阵图</button>
+                <button class="btn" id="backToRoomBtn" onclick="returnToRoom()" style="display:none;">返回房间</button>
+            </div>
+            <button class="btn" id="freshGameBtn" onclick="startFreshGame()">再来一局</button>
+        </div>
+    </div>
+
+    <div class="rogue-reward-overlay" id="rogueRewardOverlay" style="display:none;">
+        <div class="rogue-reward-panel">
+            <div class="rogue-reward-head">
+                <h3>升级奖励</h3>
+                <span id="rogueRewardSub">按 1 / 2 / 3 快速选择</span>
+            </div>
+            <div class="rogue-reward-grid" id="rogueRewardGrid"></div>
+        </div>
+    </div>
+
+    <div class="rogue-shop-overlay" id="rogueShopOverlay" style="display:none;">
+        <div class="rogue-shop-panel">
+            <div class="rogue-shop-head">
+                <h3>商店</h3>
+                <span>金币 <b id="rogueShopGold">0</b> · 购买后立即生效</span>
+                <button class="ui-close" type="button" onclick="toggleRogueShop()">×</button>
+            </div>
+            <div class="rogue-shop-grid" id="rogueShopGrid"></div>
+            <div class="rogue-shop-tip">按 B / Esc 或点击右上角关闭商店</div>
+        </div>
+    </div>
+
+    <div class="tournament-overlay" id="tournamentOverlay">
+        <div class="tournament-content">
+            <div class="tournament-title" id="tournamentTitle">淘汰赛 · 8 强</div>
+            <div class="tournament-sub" id="tournamentSub"></div>
+            <div class="bracket" id="bracket"></div>
+            <div class="recipe-btns">
+                <button class="btn" onclick="closeTournamentPanel()">关闭</button>
+                <button class="btn" onclick="startTournament()">重办一届</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="ranking-overlay" id="rankingOverlay">
+        <div class="ranking-content">
+            <div class="game-over-title">模拟排名</div>
+            <div class="ranking-hint" id="rankingHint">点击「自动测试」后台模拟全员循环赛</div>
+            <div class="leaderboard-header" id="rankingHeader">
+                <span class="lb-col-name">角色</span>
+                <span class="lb-col">胜场</span>
+                <span class="lb-col">负场</span>
+                <span class="lb-col">胜率</span>
+            </div>
+            <div class="leaderboard-body" id="rankingBody"></div>
+            <div class="recipe-btns">
+                <button class="btn btn-primary" onclick="closeRankingOverlay()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="online-overlay" id="onlineOverlay">
+        <div class="online-content">
+            <div class="online-head">
+                <span id="onlineTitle">联机挑战</span>
+                <button class="test-btn" type="button" onclick="closeRoomOverlay()">关闭</button>
+            </div>
+            <div class="online-body" id="onlineBody"></div>
+        </div>
+    </div>
+    <div class="room-toast" id="roomToast"></div>
+
+    <div class="demo-overlay" id="roleDemoOverlay">
+        <div class="demo-overlay-panel">
+            <div class="demo-overlay-head">
+                <span id="roleDemoTitle">技能演示</span>
+                <button class="test-btn" type="button" onclick="closeRoleDemo()">关闭</button>
+            </div>
+            <div class="demo-overlay-stage" id="roleDemoStage"></div>
+        </div>
+    </div>
+
+    <div class="ui-overlay" id="modeOverlay" hidden onclick="if(event.target===this) closeModePanel()">
+        <div class="ui-modal mode-modal">
+            <div class="ui-modal-head">
+                <h3>选择对战模式</h3>
+                <button class="ui-close" type="button" onclick="closeModePanel()">×</button>
+            </div>
+            <div class="mode-choice-grid">
+                <button class="mode-choice active" type="button" data-mode="classic" onclick="chooseMode('classic')">
+                    <span class="mode-choice-name">经典 1v1</span>
+                    <span class="mode-choice-desc">一对一单挑，标准配平</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="2v2" onclick="chooseMode('2v2')">
+                    <span class="mode-choice-name">2v2 队伍战</span>
+                    <span class="mode-choice-desc">双人配合，共享队伍血量</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="ffa" onclick="chooseMode('ffa')">
+                    <span class="mode-choice-name">4 方混战</span>
+                    <span class="mode-choice-desc">红蓝绿黄四方同场</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="nigeTeam" onclick="chooseMode('nigeTeam')">
+                    <span class="mode-choice-name">无限尼格</span>
+                    <span class="mode-choice-desc">无限出兵，尽可能存活</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="brawl" onclick="chooseMode('brawl')">
+                    <span class="mode-choice-name">大乱斗</span>
+                    <span class="mode-choice-desc">2–8 人各自为战</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="straight" onclick="chooseMode('straight')">
+                    <span class="mode-choice-name">顺子挑战</span>
+                    <span class="mode-choice-desc">挑战固定的顺子五人组</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="asym" onclick="chooseMode('asym')">
+                    <span class="mode-choice-name">自定义</span>
+                    <span class="mode-choice-desc">任意人数，可开调试面板</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="tournament" onclick="chooseMode('tournament')">
+                    <span class="mode-choice-name">淘汰赛</span>
+                    <span class="mode-choice-desc">多轮对阵，决出冠军</span>
+                </button>
+                <button class="mode-choice" type="button" data-mode="online" onclick="chooseMode('online')">
+                    <span class="mode-choice-name">联机对战</span>
+                    <span class="mode-choice-desc">实时房间 · 双 ban 盲选 · 三人车轮战</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="ui-overlay" id="settingsOverlay" hidden onclick="if(event.target===this) closeSettingsPanel()">
+        <div class="ui-modal settings-modal">
+            <div class="ui-modal-head">
+                <h3>设置</h3>
+                <button class="ui-close" type="button" onclick="closeSettingsPanel()">×</button>
+            </div>
+            <div class="settings-body">
+                <label class="settings-row">
+                    <span>游戏速度</span>
+                    <input type="range" id="settingsSpeed" min="0.2" max="10" step="0.1" value="1.5" oninput="syncSettingsSpeed(this.value)">
+                    <b id="settingsSpeedValue">1.5x</b>
+                </label>
+                <label class="settings-row">
+                    <span>对局种子</span>
+                    <input type="text" id="settingsSeed" placeholder="留空随机" autocomplete="off" oninput="syncSettingsSeed(this.value)">
+                </label>
+                <div class="settings-row map-row">
+                    <span>战场地图</span>
+                    <div class="map-chips">
+                        <button class="room-chip active" id="mapChipClassic" type="button" onclick="setBattleMap('classic')">深渊默认</button>
+                        <button class="room-chip" id="mapChipAbyss" type="button" onclick="setBattleMap('abyss')">深海遗迹</button>
+                    </div>
+                </div>
+                <p class="settings-tip" id="mapTip">当前使用深渊默认地图，无区域机制。</p>
+                <p class="settings-tip">WASD / 方向键移动；空格键：对局中切换沉浸模式。</p>
+                <a class="btn btn-ghost settings-home" href="index.html">返回主页</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="ui-overlay" id="creditsOverlay" hidden onclick="if(event.target===this) closeCreditsPanel()">
+        <div class="ui-modal credits-modal">
+            <div class="ui-modal-head">
+                <h3>制作人员</h3>
+                <button class="ui-close" type="button" onclick="closeCreditsPanel()">×</button>
+            </div>
+            <div class="credits-body">
+                <div class="credits-title">猎7班大乱斗 · CLASS 7 ARENA</div>
+                <div class="credits-line"><span>策划 / 战斗设计</span><b>Class 7 项目组</b></div>
+                <div class="credits-line"><span>角色设计</span><b>Class 7 全班</b></div>
+                <div class="credits-line"><span>程序 / 渲染</span><b>原生 JavaScript + Canvas</b></div>
+                <div class="credits-line"><span>特别鸣谢</span><b>所有参与测试的同学</b></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="codex-overlay" id="codexOverlay" hidden>
+        <div class="codex-overlay-bar">
+            <span class="codex-overlay-title">角色图鉴</span>
+            <button class="ui-close" type="button" onclick="closeCodexOverlay()">×</button>
+        </div>
+        <iframe class="codex-overlay-frame" id="codexFrame" title="角色图鉴"></iframe>
+    </div>
+
+    <div class="test-panel" id="testPanel">
+        <div class="test-panel-head">
+            <span>调试 · 测试面板</span>
+            <button class="test-btn" onclick="toggleTestPanel()">关闭</button>
+        </div>
+
+        <div class="test-section">
+            <h4>单位操控</h4>
+            <div class="test-row">
+                <select id="testTeamSelect">
+                    <option value="red">红方</option>
+                    <option value="blue">蓝方</option>
+                    <option value="green">绿方</option>
+                    <option value="yellow">黄方</option>
+                </select>
+                <select id="testRoleSelect"></select>
+            </div>
+            <div class="test-row">
+                <button class="test-btn primary" onclick="testSpawnUnit()">生成单位</button>
+                <button class="test-btn" onclick="testRefreshUnits()">刷新列表</button>
+            </div>
+            <div class="test-row">
+                <select id="testUnitSelect" onchange="testSelectUnit()"></select>
+            </div>
+            <div class="test-row">
+                <button class="test-btn" onclick="testReviveSelected()">复活</button>
+                <button class="test-btn" onclick="testFullHealSelected()">回满</button>
+                <button class="test-btn danger" onclick="testKillSelected()">秒杀</button>
+                <button class="test-btn danger" onclick="testDeleteSelected()">删除</button>
+            </div>
+            <div class="test-row">
+                <button class="test-btn danger" onclick="testClearAll()">清空全场</button>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h4>数值操控（选中单位）</h4>
+            <div class="test-row">
+                <span class="test-label">血量</span>
+                <input type="number" id="testHpValue" min="0" step="10" placeholder="0">
+                <button class="test-btn" onclick="testSetHp()">设置</button>
+            </div>
+            <div class="test-row">
+                <span class="test-label">上限</span>
+                <input type="number" id="testMaxHpValue" min="1" step="100" placeholder="1000">
+                <button class="test-btn" onclick="testSetMaxHp()">设置</button>
+            </div>
+            <div class="test-row">
+                <span class="test-label">攻击</span>
+                <input type="number" id="testAtkValue" min="0" step="0.25" placeholder="1">
+                <button class="test-btn" onclick="testSetAtk()">设置</button>
+            </div>
+            <div class="test-row">
+                <span class="test-label">移速</span>
+                <input type="number" id="testSpeedMul" min="0.1" step="0.1" placeholder="1">
+                <button class="test-btn" onclick="testSetSpeedMul()">设置</button>
+            </div>
+            <label class="test-check"><input type="checkbox" id="testInvincible" onchange="testToggleInvincible()"> 无敌（无法被伤害）</label>
+        </div>
+
+        <div class="test-section">
+            <h4>战斗操控</h4>
+            <div class="test-row">
+                <button class="test-btn" onclick="testClearCooldowns()">清空冷却</button>
+                <button class="test-btn" onclick="testFullHealAll()">全场回满</button>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h4>时间与全局</h4>
+            <div class="test-row">
+                <button class="test-btn" id="testPauseBtn" onclick="testTogglePause()">暂停</button>
+                <button class="test-btn" onclick="testStep()">单步</button>
+            </div>
+            <div class="test-row">
+                <span class="test-label">速度</span>
+                <input type="range" id="testSpeedRange" min="0.2" max="10" step="0.1" value="1.5" oninput="testSetSpeed(this.value)">
+                <span id="testSpeedLabel">1.5x</span>
+            </div>
+            <label class="test-check"><input type="checkbox" id="testShowInfo" onchange="testToggleShowInfo(this.checked)"> 显示血量数值</label>
+        </div>
+
+        <div class="test-section">
+            <h4>自定义脚本</h4>
+            <div class="test-row">
+                <input type="text" id="testScript" placeholder="例如 characters[0].hp = 1">
+            </div>
+            <div class="test-row">
+                <button class="test-btn primary" onclick="testRunScript()">执行</button>
+                <button class="test-btn" onclick="document.getElementById('testLog').textContent = ''">清空日志</button>
+            </div>
+            <div class="test-log" id="testLog"></div>
+        </div>
+    </div>
+
+    <script src="src/data/codex.js?v=20261207k"></script>
+    <script src="src/data/demo-scenarios.js?v=20261206z"></script>
+    <script src="src/core.js?v=20261210a"></script>
+    <script src="src/characters.js?v=20261210b"></script>
+    <script src="src/render.js?v=20261210a"></script>
+    <script src="src/match.js?v=20261207f"></script>
+    <script src="src/test.js"></script>
+    <script src="src/autotest.js?v=20261206s"></script>
+    <script src="src/loop.js?v=20261206l"></script>
+    <script src="src/factory.js?v=20261207g"></script>
+    <script src="src/coop.js?v=20261206i"></script>
+    <script src="src/rogue.js?v=20261210k"></script>
+    <script src="src/setup.js?v=20261210c"></script>
+    <script src="src/demo.js?v=20261207g"></script>
+    <script src="src/rooms.js?v=20261210a"></script>
+</body>
+</html>
