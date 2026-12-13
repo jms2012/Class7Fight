@@ -262,6 +262,166 @@
     color: #9fb2d2;
 }
 
+/* 强化卡上的分类标签 */
+.rogue-upgrade-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(91, 141, 255, 0.22);
+    border: 1px solid rgba(120, 170, 255, 0.5);
+    color: #b9d2ff;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+}
+
+.rogue-upgrade-tag.passive {
+    background: rgba(111, 227, 160, 0.16);
+    border-color: rgba(111, 227, 160, 0.45);
+    color: #a9f2c8;
+}
+
+/* 右侧武器与流派面板 */
+.rogue-loadout {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rogue-loadout-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.rogue-loadout-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(91, 141, 255, 0.1);
+    border: 1px solid rgba(91, 141, 255, 0.26);
+    color: #dbe7ff;
+    font-size: 12.5px;
+}
+
+.rogue-loadout-row b {
+    margin-left: auto;
+    color: #7fb0ff;
+    font-size: 11.5px;
+}
+
+.rogue-loadout-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+}
+
+.rogue-loadout-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rogue-school-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.rogue-school-chip {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(120, 150, 210, 0.1);
+    border: 1px solid rgba(120, 150, 210, 0.28);
+    color: #93a6c6;
+    font-size: 10.5px;
+}
+
+.rogue-school-chip.active {
+    background: rgba(91, 141, 255, 0.18);
+    border-color: rgba(130, 175, 255, 0.55);
+    color: #cfe0ff;
+}
+
+/* 当前角色主动技能状态 */
+.rogue-loadout-sub {
+    padding: 2px 10px;
+    color: #8fa6c9;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+}
+
+.rogue-skill-bar {
+    margin-top: 6px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(255, 190, 120, 0.08);
+    border: 1px solid rgba(255, 190, 120, 0.28);
+    color: #ffd7a8;
+    font-size: 11.5px;
+    text-align: center;
+}
+
+.rogue-skill-bar.ready {
+    background: rgba(255, 214, 120, 0.16);
+    border-color: rgba(255, 214, 120, 0.6);
+    color: #ffe9b8;
+}
+
+/* 局外成长：学分与解锁状态 */
+.rogue-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.rogue-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(111, 227, 160, 0.12);
+    border: 1px solid rgba(111, 227, 160, 0.34);
+    color: #b6e9cc;
+    font-size: 12px;
+}
+
+.rogue-meta b {
+    color: #eafff4;
+    font-size: 13px;
+}
+
+.rogue-meta-hint {
+    margin-top: 6px;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: #8b9bb8;
+}
+
+/* 角色列表里的未解锁态 */
+.role-card.locked {
+    opacity: 0.5;
+    filter: grayscale(0.55);
+    cursor: pointer;
+}
+
+.role-card.locked .role-card-name {
+    color: #9fb0cc;
+}
+
+.role-card-lock {
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 10px;
+    color: #ffd88a;
+}
+
 /* 商店 */
 .rogue-shop-overlay {
     position: fixed;

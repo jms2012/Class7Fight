@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>猎7班大乱斗 · 主页</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="stylesheet" href="src/styles/home.css?v=20261210a">
+    <link rel="stylesheet" href="src/styles/home.css?v=20261213a">
 </head>
 <body>
     <main class="page">
@@ -44,6 +44,23 @@
                 <div class="manual-action">
                     <a class="btn primary" href="rogue.html">进入肉鸽生存</a>
                     <span class="manual-note">桌面键盘 · 单人挑战</span>
+                </div>
+            </div>
+
+            <div class="manual-entry">
+                <div class="manual-info">
+                    <div class="manual-title">双人同屏</div>
+                    <p class="manual-desc">同一块屏幕两人各控 1 名角色 1v1：移动、普攻、技能、大招全部手动。开局自动全屏，结算后不自动重开。</p>
+                    <ul class="manual-points">
+                        <li>P1：WASD 移动 · J 普攻 / K 技能 / L 大招</li>
+                        <li>P2：方向键移动 · 1 普攻 / 2 技能 / 3 大招</li>
+                        <li>手机 / 平板：左右双摇杆 + 攻 / 技 / 大三键</li>
+                        <li>可选用教室地图，中央增益与罚站区同样生效</li>
+                    </ul>
+                </div>
+                <div class="manual-action">
+                    <a class="btn primary" href="game.html?mode=local2p">进入双人同屏</a>
+                    <span class="manual-note">同屏键盘 · 双人对战</span>
                 </div>
             </div>
         </section>
@@ -87,7 +104,8 @@
             { name: '顺子挑战', desc: '挑战固定的顺子五人组' },
             { name: '自定义', desc: '任意人数，可开调试面板' },
             { name: '淘汰赛', desc: '多轮对阵，决出冠军' },
-            { name: '联机对战', desc: '实时房间 · 双 ban 盲选 · 三人车轮战' }
+            { name: '联机对战', desc: '实时房间 · 双 ban 盲选 · 三人车轮战' },
+            { name: '双人同屏', desc: '同屏双人 1v1，手动移动 / 普攻 / 技能' }
         ];
 
         const TONE_COLORS = {

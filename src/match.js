@@ -549,6 +549,8 @@
         function endMatch(winnerTeam) {
             gameOver = true;
             lastSimWinner = winnerTeam;
+            // 双人同屏：结算后主循环停更，必须在这里退出全屏并恢复操作条
+            if (currentMode === 'local2p' && typeof exitLocal2P === 'function') exitLocal2P();
             if (silentSimulation) return;
             setImmersiveMode(false);
             
@@ -641,7 +643,38 @@
         
         function togglePause() {
             isPaused = !isPaused;
-            document.querySelector('button[onclick="togglePause()"]').textContent = isPaused ? '继续' : '暂停';
+            const btn = document.querySelector('button[onclick="togglePause()"]');
+            if (btn) btn.textContent = isPaused ? '继续' : '暂停';
+            // 暂停菜单（含退出结算）仅肉鸽模式弹出；其它模式只暂停不弹层
+            const ov = document.getElementById('pauseOverlay');
+            if (ov) ov.style.display = (isPaused && currentMode === 'rogue') ? 'flex' : 'none';
+        }
+
+        // 暂停面板「退出」：立即结算，留在本页（不返回菜单）
+        function exitToSettle() {
+            isPaused = false;
+            const btn = document.querySelector('button[onclick="togglePause()"]');
+            if (btn) btn.textContent = '暂停';
+            const ov = document.getElementById('pauseOverlay');
+            if (ov) ov.style.display = 'none';
+            if (currentMode === 'rogue' && typeof rogueEnd === 'function') {
+                rogueEnd();
+                return;
+            }
+            let best = null;
+            let bestHp = -1;
+            const seen = [];
+            characters.forEach(function (c) {
+                if (c && c.team && c.hp > 0 && !c.isZhuipeiDecoy && seen.indexOf(c.team) < 0) seen.push(c.team);
+            });
+            seen.forEach(function (t) {
+                let hp = 0;
+                characters.forEach(function (c) {
+                    if (c && c.team === t && c.hp > 0 && !c.isZhuipeiDecoy) hp += c.hp;
+                });
+                if (hp > bestHp) { bestHp = hp; best = t; }
+            });
+            if (typeof endMatch === 'function') endMatch(best || 'red');
         }
         
         // ===== 测试模式：侧边调试面板 =====

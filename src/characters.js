@@ -219,7 +219,10 @@
             
             attack(projList) {
                 const now = battleNow();
-                if (now - this.lastAttackTime < this.attackInterval / gameSpeed) return;
+                const unity = this._mabaUnityUntil && battleNow() < this._mabaUnityUntil;
+                const atMax = this.splitMaxRate > 0 && this.splits.length >= this.maxSplits;
+                const interval = this.attackInterval / (atMax ? this.splitMaxRate : 1) / (unity ? (this._mabaUnityAtk || 1) : 1);
+                if (now - this.lastAttackTime < interval / gameSpeed) return;
                 
                 this.lastAttackTime = now;
                 
@@ -292,7 +295,8 @@
                             this.hp = Math.min(this.maxHp, this.hp + 10);
                             showDamageText(this, -10, this);
                             
-                            this.comboCount = 0;
+                            if (typeof this.rogueComboBreak === 'function') this.rogueComboBreak();
+                            else this.comboCount = 0;
                         }
                         break;
                     }
@@ -514,7 +518,10 @@
             // 普攻：单词卡。命中后由弹幕分支挂 1.5 秒「背书」沉默
             attack(projList) {
                 const now = battleNow();
-                if (now - this.lastAttackTime < this.attackInterval / gameSpeed) return;
+                const unity = this._mabaUnityUntil && battleNow() < this._mabaUnityUntil;
+                const atMax = this.splitMaxRate > 0 && this.splits.length >= this.maxSplits;
+                const interval = this.attackInterval / (atMax ? this.splitMaxRate : 1) / (unity ? (this._mabaUnityAtk || 1) : 1);
+                if (now - this.lastAttackTime < interval / gameSpeed) return;
                 this.lastAttackTime = now;
                 if (!this.target || this.target.hp <= 0) return;
                 const angle = Math.atan2(this.target.y - this.y, this.target.x - this.x);
@@ -1602,6 +1609,7 @@
                     if (!col.collision) continue;
                     if (now - this.lastCollisionTime >= this.collisionCooldown / gameSpeed) {
                         this.lastCollisionTime = now;
+                        if (typeof c.takeDamage !== 'function') continue;
                         const result = c.takeDamage(30, this, floatTexts);
                         showDamageText(c, result.damage, this);
                         const healed = Math.min(10, this.maxHp - this.hp);
@@ -2505,7 +2513,10 @@
 
             attack(projList) {
                 const now = battleNow();
-                if (now - this.lastAttackTime < this.attackInterval / gameSpeed) return;
+                const unity = this._mabaUnityUntil && battleNow() < this._mabaUnityUntil;
+                const atMax = this.splitMaxRate > 0 && this.splits.length >= this.maxSplits;
+                const interval = this.attackInterval / (atMax ? this.splitMaxRate : 1) / (unity ? (this._mabaUnityAtk || 1) : 1);
+                if (now - this.lastAttackTime < interval / gameSpeed) return;
                 if (!this.target || this.target.hp <= 0) return;
                 this.lastAttackTime = now;
                 const angle = Math.atan2(this.target.y - this.y, this.target.x - this.x);
@@ -3437,6 +3448,37 @@
                 this.splitHp = 60;
                 this.splits = [];
                 this.splitExplosion = { damage: 30, radius: 60 };
+                // 肉鸽流派可调参数
+                this.splitAttackInterval = 1500;
+                this.splitDamage = 34;
+                this.splitRadius = 5;
+                this.splitBullets = 1;
+                this.splitPierce = 0;
+                // 肉鸽卡牌扩展
+                this.chalkRadiusMul = 1;
+                this.chalkSpeedMul = 1;
+                this.chalkPierce = 0;
+                this.splitDeathBarrage = 0;   // 死亡时环形弹幕数量
+                this.splitAutoDetonate = 0;   // >0 时存在该秒数后自爆
+                this.splitChain = 0;          // 爆炸连锁概率
+                this.splitDeathBuff = 0;      // 每次分身死亡叠加的伤害
+                this.splitMaxRate = 0;        // 满分身时攻速加成（如 1.2）
+                this.splitSyncChance = 0;     // 多分身同步额外弹概率
+                this.splitLowHpBoom = 0;      // 残血爆炸增伤系数
+                this.splitSacrificeChain = 0; // 死亡连锁引爆概率
+                this.splitFocus = 0;          // 集中火力：多分身同目标增伤
+                this.chalkHoming = 0;         // 轻微追踪
+                this.chalkSplitOnHit = 0;     // 命中分裂数量
+                this.chalkBounce = 0;         // 命中弹射概率
+                this.chalkBoom = 0;           // 命中微型爆炸半径
+                this.chalkSlow = 0;           // 命中减速秒数
+                this.chalkKnockback = 0;      // 命中击退力度
+                this.splitLinger = 0;         // 爆炸余波：区域持续时间
+                this.deathField = 0;          // 死亡领域：区域附带减速
+                this.chalkStorm = 0;          // 粉笔风暴：命中生成区域
+                this.zones = [];
+                this._splitDeathStacks = 0;
+                this._splitDeathUntil = 0;
                 this._splitBlasts = [];
                 this.canSplit = true;
                 this.target = null;
@@ -3451,6 +3493,7 @@
                 }
 
                 this.attack(projList);
+                this.updateZones();
                 this.split(floatTexts);
                 this.updateSplits(projList);
                 this.checkCollision(allChars);
@@ -3459,7 +3502,10 @@
             
             attack(projList) {
                 const now = battleNow();
-                if (now - this.lastAttackTime < this.attackInterval / gameSpeed) return;
+                const unity = this._mabaUnityUntil && battleNow() < this._mabaUnityUntil;
+                const atMax = this.splitMaxRate > 0 && this.splits.length >= this.maxSplits;
+                const interval = this.attackInterval / (atMax ? this.splitMaxRate : 1) / (unity ? (this._mabaUnityAtk || 1) : 1);
+                if (now - this.lastAttackTime < interval / gameSpeed) return;
                 
                 this.lastAttackTime = now;
                 
@@ -3471,11 +3517,19 @@
                     type: 'chalk',
                     x: this.x,
                     y: this.y,
-                    vx: Math.cos(angle) * 6,
-                    vy: Math.sin(angle) * 6,
+                    vx: Math.cos(angle) * 6 * (this.chalkSpeedMul || 1),
+                    vy: Math.sin(angle) * 6 * (this.chalkSpeedMul || 1),
                     damage: 35,
                     owner: this,
-                    radius: 5,
+                    radius: 5 * (this.chalkRadiusMul || 1),
+                    pierce: this.chalkPierce || 0,
+                    homing: this.chalkHoming || 0,
+                    splitOnHit: this.chalkSplitOnHit || 0,
+                    bounceChance: this.chalkBounce || 0,
+                    boomRadius: this.chalkBoom || 0,
+                    slowOnHit: this.chalkSlow || 0,
+                    knockback: this.chalkKnockback || 0,
+                    stormZone: this.chalkStorm || 0,
                     color: this.color,
                     active: true
                 });
@@ -3535,12 +3589,89 @@
                     if (!c || c === this || c.hp <= 0 || c.team === this.team) continue;
                     if (isHiddenTarget(c)) continue;
                     if (Math.hypot(c.x - split.x, c.y - split.y) > cfg.radius + c.radius * 0.5) continue;
-                    const res = c.takeDamage(cfg.damage, this, floatingTexts);
+                    const eliteMul = (c.isElite || c.isRogueBoss) ? (this.splitEliteBonus || 1) : 1;
+                    const lowHpMul = this.splitLowHpBoom ? (1 + (1 - Math.max(0, split.hp) / Math.max(1, split.maxHp || 1)) * this.splitLowHpBoom) : 1;
+                    const res = c.takeDamage(Math.round(cfg.damage * eliteMul * lowHpMul), this, floatingTexts);
                     showDamageText(c, res.damage, this);
                 }
                 this._splitBlasts.push({ x: split.x, y: split.y, life: 0.4, maxLife: 0.4 });
+
+                // 爆炸余波 / 死亡领域：留下持续伤害区域
+                if (this.splitLinger > 0) {
+                    this.addZone(split.x, split.y, cfg.radius, this.splitLinger, Math.max(4, Math.round(cfg.damage * 0.18)), this.deathField ? 1.2 : 0);
+                }
+
+                // 死亡弹幕：向四周发射一圈粉笔
+                if (this.splitDeathBarrage > 0) {
+                    for (let b = 0; b < this.splitDeathBarrage; b++) {
+                        const a = (Math.PI * 2 / this.splitDeathBarrage) * b;
+                        projectiles.push({
+                            type: 'chalk', x: split.x, y: split.y,
+                            vx: Math.cos(a) * 6, vy: Math.sin(a) * 6,
+                            damage: Math.round((this.splitDamage || 34) * 0.8),
+                            owner: this, radius: this.splitRadius || 5,
+                            color: this.color, active: true
+                        });
+                    }
+                }
+                // 连锁爆破：概率在附近敌人处再爆一次
+                if (this.splitChain > 0 && rng() < this.splitChain) {
+                    const near = findNearestEnemy(this, characters);
+                    if (near) {
+                        const chainDmg = Math.round(cfg.damage * 0.5);
+                        const res2 = near.takeDamage(chainDmg, this, floatingTexts);
+                        showDamageText(near, res2.damage, this);
+                        this._splitBlasts.push({ x: near.x, y: near.y, life: 0.3, maxLife: 0.3 });
+                    }
+                }
+                // 连锁献祭：概率让附近分身立即进入自毁
+                if (this.splitSacrificeChain > 0 && rng() < this.splitSacrificeChain) {
+                    (this.splits || []).forEach(function (other) {
+                        if (other !== split && other.hp > 0 && Math.hypot(other.x - split.x, other.y - split.y) < cfg.radius) {
+                            other.hp = 0;
+                        }
+                    });
+                }
+                // 血肉燃料：每次牺牲叠短时增伤
+                if (this.splitDeathBuff > 0) {
+                    this._splitDeathStacks = Math.min(0.6, (this._splitDeathStacks || 0) + this.splitDeathBuff);
+                    this._splitDeathUntil = battleNow() + 4000;
+                }
             }
             
+            addZone(x, y, radius, life, dmg, slow) {
+                this.zones.push({ x: x, y: y, radius: radius, life: life, maxLife: life, tick: 0, dmg: dmg, slow: slow || 0 });
+                if (this.zones.length > 8) this.zones.shift();
+            }
+
+            spawnStormZone(x, y) {
+                if (!this.chalkStorm) return;
+                this.addZone(x, y, 55, 3, Math.max(3, Math.round((this.splitDamage || 34) * 0.15)), 0.6);
+            }
+
+            updateZones() {
+                for (let i = 0; i < this.zones.length; i++) {
+                    const z = this.zones[i];
+                    z.life -= gameSpeed * deltaTime;
+                    z.tick -= gameSpeed * deltaTime;
+                    if (z.tick <= 0) {
+                        z.tick = 0.5;
+                        for (const c of characters) {
+                            if (!c || c === this || c.hp <= 0 || c.team === this.team) continue;
+                            if (Math.hypot(c.x - z.x, c.y - z.y) > z.radius + c.radius) continue;
+                            const res = c.takeDamage(z.dmg, this, floatingTexts);
+                            showDamageText(c, res.damage, this);
+                            if (z.slow > 0) c.slowTimer = Math.max(c.slowTimer || 0, z.slow);
+                        }
+                        this._splitBlasts.push({ x: z.x, y: z.y, life: 0.25, maxLife: 0.25 });
+                    }
+                    if (z.life <= 0) {
+                        this.zones.splice(i, 1);
+                        i--;
+                    }
+                }
+            }
+
             updateSplits(projList) {
                 const now = battleNow();
                 
@@ -3559,6 +3690,11 @@
                         split.vy = Math.sin(angle) * 0.5;
                     }
                     
+                    split.age = (split.age || 0) + gameSpeed * deltaTime;
+                    if (this.splitAutoDetonate > 0 && split.age >= this.splitAutoDetonate) {
+                        split.hp = 0;
+                        continue;
+                    }
                     split.x += split.vx * gameSpeed * deltaTime * 60;
                     split.y += split.vy * gameSpeed * deltaTime * 60;
                     
@@ -3572,24 +3708,43 @@
                         split.y = Math.max(PADDING + margin, Math.min(HEIGHT - PADDING - margin, split.y));
                     }
                     
-                    if (now - split.lastAttackTime >= 1500 / gameSpeed) {
+                    const syncBonus = (this.splitSyncChance > 0 && this.splits.length > 1 && rng() < this.splitSyncChance) ? 1 : 0;
+                    const unitySplit = this._mabaUnityUntil && now < this._mabaUnityUntil;
+                    const splitGap = (this.splitAttackInterval || 1500) / (unitySplit ? (this._mabaUnityAtk || 1) : 1);
+                    if (now - split.lastAttackTime >= splitGap / gameSpeed) {
                         split.lastAttackTime = now;
                         
                         const otherChar = findNearestEnemy(this, characters);
                         if (otherChar) {
-                            const angle = Math.atan2(otherChar.y - split.y, otherChar.x - split.x);
-                            projList.push({
-                                type: 'chalk',
-                                x: split.x,
-                                y: split.y,
-                                vx: Math.cos(angle) * 6,
-                                vy: Math.sin(angle) * 6,
-                                damage: 34,
-                                owner: this,
-                                radius: 5,
-                                color: this.color,
-                                active: true
-                            });
+                            const baseAngle = Math.atan2(otherChar.y - split.y, otherChar.x - split.x);
+                            const count = Math.max(1, this.splitBullets || 1) + syncBonus + (unitySplit ? (this._mabaUnityBullets || 0) : 0);
+                            for (let b = 0; b < count; b++) {
+                                const spread = count === 1 ? 0 : (b - (count - 1) / 2) * 0.14;
+                                const angle = baseAngle + spread;
+                                let resMul = 1 + (this.splitResonance || 0) * this.splits.length;
+                                if (unitySplit) resMul *= (this._mabaUnityDmg || 1);
+                                if (this.splitFocus && this.splits.length >= 2) resMul *= (1 + this.splitFocus);
+                                projList.push({
+                                    type: 'chalk',
+                                    x: split.x,
+                                    y: split.y,
+                                    vx: Math.cos(angle) * 6 * (this.chalkSpeedMul || 1),
+                                    vy: Math.sin(angle) * 6 * (this.chalkSpeedMul || 1),
+                                    damage: Math.round((this.splitDamage || 34) * resMul * (1 + (this._splitDeathStacks || 0))),
+                                    owner: this,
+                                    radius: this.splitRadius || 5,
+                                    color: this.color,
+                                    active: true,
+                                    pierce: this.splitPierce || 0,
+                                    homing: this.chalkHoming || 0,
+                                    splitOnHit: this.chalkSplitOnHit || 0,
+                                    bounceChance: this.chalkBounce || 0,
+                                    boomRadius: this.chalkBoom || 0,
+                                    slowOnHit: this.chalkSlow || 0,
+                                    knockback: this.chalkKnockback || 0,
+                                    stormZone: this.chalkStorm || 0
+                                });
+                            }
                         }
                     }
                 }
@@ -3639,6 +3794,9 @@
             
             takeDamage(damage, attacker, floatTexts) {
                 if (this.hp <= 0) return { killed: true, damage: 0 };
+                if (this._mabaInvulnUntil && battleNow() < this._mabaInvulnUntil) {
+                    return { killed: false, damage: 0 };
+                }
                 
                 damage = Math.round(damage);
                 
@@ -4312,7 +4470,10 @@
 
             attack(projList) {
                 const now = battleNow();
-                if (now - this.lastAttackTime < this.attackInterval / gameSpeed) return;
+                const unity = this._mabaUnityUntil && battleNow() < this._mabaUnityUntil;
+                const atMax = this.splitMaxRate > 0 && this.splits.length >= this.maxSplits;
+                const interval = this.attackInterval / (atMax ? this.splitMaxRate : 1) / (unity ? (this._mabaUnityAtk || 1) : 1);
+                if (now - this.lastAttackTime < interval / gameSpeed) return;
                 if (!this.target) return;
                 this.lastAttackTime = now;
                 const angle = Math.atan2(this.target.y - this.y, this.target.x - this.x);
@@ -5247,7 +5408,10 @@
             
             attack(projList) {
                 const now = battleNow();
-                if (now - this.lastAttackTime < this.attackInterval / gameSpeed) return;
+                const unity = this._mabaUnityUntil && battleNow() < this._mabaUnityUntil;
+                const atMax = this.splitMaxRate > 0 && this.splits.length >= this.maxSplits;
+                const interval = this.attackInterval / (atMax ? this.splitMaxRate : 1) / (unity ? (this._mabaUnityAtk || 1) : 1);
+                if (now - this.lastAttackTime < interval / gameSpeed) return;
                 
                 if (!this.target) return;
                 
@@ -7217,8 +7381,8 @@
                 this.dashState = null;          // null | 'windup' | 'dash'
                 this.dashPhaseStart = 0;
                 this.dashWindupDuration = 300;
-                // 无增益时 4 倍速 × 0.8 × 1.05 秒 ≈ 200px
-                this.dashDuration = 1050;
+                // 冲刺速度×4、时长÷4（蓄力不变）：位移距离与旧版相近，但突刺更迅捷
+                this.dashDuration = 262;
                 this.isDashing = false;
                 this.dashStart = 0;
                 this.dashVx = 0;
@@ -7235,7 +7399,7 @@
                 // 假人替身
                 this.decoys = [];
                 this.splits = [];
-                this.decoyCooldown = 13000;
+                this.decoyCooldown = 8000;
                 this.decoyInterval = 10000;
                 this.decoySpeed = BASE_SPEED * 0.6;
                 // 召唤物不再开局就放：第一次替身要等完整冷却（旧值 battleNow()-冷却 → 开局即放）
@@ -7244,7 +7408,7 @@
                 // 技能 2 / 大招：初值取 battleNow()。
                 // 旧值 -Infinity → 新值 battleNow()：原写法首帧就满足冷却，会和开局造的假人同帧
                 // 触发「瞬移 + 60 AoE」并立刻进入大招蓄力，等于白送两个技能。
-                this.swapCooldown = 14000;
+                this.swapCooldown = 3000;
                 this.lastSwapTime = battleNow();
                 this.swapPreview = null;          // 本帧即将换位的替身（用于绘制提示）
                 this.ultCooldown = 15000;
@@ -7260,7 +7424,6 @@
 
             update(allChars, projList, floatTexts) {
                 if (this.hp <= 0) return;
-                this.updateStacks();
                 this.updateDecoys(allChars, floatTexts);
 
                 for (const t of this.dashTrail) t.life -= gameSpeed * deltaTime;
@@ -7338,15 +7501,15 @@
             }
 
             dashMultiplier() {
-                // 突刺倍率 = 4 + 0.1×层数（0 层 4.0 → 15 层 5.5）。
-                // 速度势能已体现在层数里，这里只叠加外部减速，不再乘 currentSpeed/speed 避免重复计入。
+                // 突刺倍率 = 4 ×（当前速度 / 基础速度）：伤害直接随坠培当前移速结算；再叠加外部减速
                 let decel = 1;
                 const now = battleNow();
                 if (this.viscousStacks > 0 || this.slowTimer > 0) decel *= 0.5;
                 if (this.slowPctUntil && now < this.slowPctUntil && this.slowPctValue > 0) decel *= (1 - this.slowPctValue);
                 if (this.ageSlowTimer > 0) decel *= 0.6;
                 if (this.wahahaWorkUntil && now < this.wahahaWorkUntil) decel *= 0.4;
-                return (4 + this.speedStacks * 0.1) * decel;
+                const ratio = (this.currentSpeed || this.speed) / BASE_SPEED;
+                return 4 * ratio * decel;
             }
 
             // 普攻：PO9 同款突刺——先短蓄力，再以身体碰撞逐帧结算
@@ -7383,7 +7546,7 @@
             beginDash() {
                 this.dashState = 'dash';
                 this.dashPhaseStart = battleNow();
-                const dashSpeed = getChargeSpeed(this, 4);
+                const dashSpeed = getChargeSpeed(this, 16);
                 this.dashVx = Math.cos(this.dashAngle) * dashSpeed;
                 this.dashVy = Math.sin(this.dashAngle) * dashSpeed;
             }
@@ -7443,6 +7606,7 @@
             // 技能 1：三替身（每个 100 血，作为独立角色上场，每受 20 伤害 +1 层）
             tryDecoy(allChars, floatTexts) {
                 const now = battleNow();
+                // 召唤假人冷却固定 8 游戏秒（移形换影的 3 秒是另一个技能）
                 if (now - this.lastDecoyTime < this.decoyCooldown / gameSpeed) return;
                 this.lastDecoyTime = now;
                 // 重放时先让旧替身离场，避免场上同时存在两批"坠培"
@@ -7476,11 +7640,10 @@
                 if (decoy.exploded) return;
                 // hook 已传入「实际承受伤害」（含溢出裁剪）；即便这一击打死假人也要计入累计
                 decoy.damageAccum += dmg;
-                // 实际承受伤害每 20 点转化 1 层，单个假人最多 5 层
+                // 实际承受伤害每 20 点转化 1 层（单个假人最多 5 层），层数逻辑保持不变
                 while (decoy.damageAccum >= 20 && decoy.layers < 5) {
                     decoy.damageAccum -= 20;
                     decoy.layers++;
-                    this.addSpeedStack(1);
                 }
             }
 
@@ -7536,14 +7699,6 @@
                 clampToBounds(nearest);
                 normalizeVelocity(this);
 
-                // 回收该假人已转化层数的 50%（向下取整），额外叠回自身势能；
-                // 每个假人只回收一次，避免 9 秒 CD 内重复兑现。
-                if (!nearest.recycled) {
-                    nearest.recycled = true;
-                    const recovered = Math.floor(nearest.layers * 0.5);
-                    if (recovered > 0) this.addSpeedStack(recovered);
-                }
-
                 for (const c of allChars) {
                     if (c === this || c.hp <= 0 || c.team === this.team) continue;
                     if (isHiddenTarget(c)) continue;
@@ -7586,7 +7741,7 @@
                 this.chargeEnd = now + 1200 / gameSpeed;
                 this.ultAngle = Math.atan2(target.y - this.y, target.x - this.x);
                 this.ultHitSet = new Set();
-                this.ultStacks = this.speedStacks;
+                this.ultStacks = 0;
                 this.pierceSteps = 0;
                 if (floatTexts) {
                     floatTexts.push({
@@ -7694,12 +7849,6 @@
             }
 
             takeDamage(damage, attacker, floatTexts) {
-                if (damage > 0 && this.speedStacks > 0) {
-                    this.speedStacks--;
-                    if (this.speedStackTimes.length) this.speedStackTimes.pop();
-                    this.currentSpeed = this.speed * (1 + this.speedStacks * 0.01);
-                    normalizeVelocity(this);
-                }
                 if (this.timeFieldEffect > 0) damage *= 1.5;
                 if (this.damageReduction > 0) damage *= 0.9;
                 this.hp -= damage;
@@ -7835,11 +7984,6 @@
                 ctx.textBaseline = 'bottom';
                 ctx.fillText(this.name, 0, -this.radius - 5);
                 ctx.fillText(`${Math.round(this.hp)}/${Math.round(this.maxHp)}`, 0, -this.radius - 15);
-                if (this.speedStacks > 0) {
-                    ctx.fillStyle = '#8e44ad';
-                    ctx.font = 'bold 9px Arial';
-                    ctx.fillText(`速 ${this.speedStacks}`, 0, this.radius + 12);
-                }
                 ctx.restore();
             }
         }

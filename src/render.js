@@ -3,6 +3,30 @@
         function drawMapZones() {
             if (!mapZones || mapZones.length === 0) return;
             const t = visualClock / 1000;
+            if (activeMapId === 'classroom') {
+                // 黑板
+                ctx.save();
+                ctx.fillStyle = 'rgba(28,56,42,0.85)';
+                ctx.fillRect(PADDING + 20, PADDING + 6, WIDTH - PADDING * 2 - 40, 44);
+                ctx.strokeStyle = 'rgba(210,230,215,0.5)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(PADDING + 20, PADDING + 6, WIDTH - PADDING * 2 - 40, 44);
+                ctx.fillStyle = 'rgba(220,235,225,0.55)';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('今日值日：别摸鱼', WIDTH / 2, PADDING + 28);
+                // 课桌阵（装饰，无碰撞）
+                ctx.fillStyle = 'rgba(150,120,80,0.16)';
+                for (let cx = 0; cx < 3; cx++) {
+                    for (let cy = 0; cy < 2; cy++) {
+                        const dx = PADDING + (WIDTH - PADDING * 2) * (0.22 + cx * 0.28);
+                        const dy = PADDING + (HEIGHT - PADDING * 2) * (0.62 + cy * 0.14);
+                        ctx.fillRect(dx - 26, dy - 12, 52, 24);
+                    }
+                }
+                ctx.restore();
+            }
             for (const z of mapZones) {
                 if (z.type === 'vent') {
                     ctx.save();
@@ -65,11 +89,56 @@
                         ctx.stroke();
                     }
                     ctx.restore();
+                } else if (z.type === 'detention') {
+                    ctx.save();
+                    const pulse = 0.5 + 0.5 * Math.sin(t * 3 + z.x * 0.05);
+                    ctx.fillStyle = `rgba(240,180,60,${0.10 + 0.06 * pulse})`;
+                    ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill();
+                    ctx.strokeStyle = `rgba(240,190,80,${0.5 + 0.2 * pulse})`;
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([6, 6]);
+                    ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.fillStyle = 'rgba(255,220,150,0.85)';
+                    ctx.font = 'bold 12px Arial';
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText('点名/罚站', z.x, z.y);
+                    ctx.restore();
+                } else if (z.type === 'buffpoint') {
+                    ctx.save();
+                    const pulse = 0.5 + 0.5 * Math.sin(t * 2);
+                    ctx.strokeStyle = `rgba(120,220,255,${0.5 + 0.3 * pulse})`;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.arc(z.x, z.y, z.r + 6, 0, Math.PI * 2); ctx.stroke();
+                    if (z.item) {
+                        ctx.fillStyle = z.item.kind === 'heal' ? '#5ee07a' : '#ffd23f';
+                        ctx.beginPath(); ctx.arc(z.x, z.y, 10, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = '#08131f';
+                        ctx.font = 'bold 12px Arial';
+                        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                        ctx.fillText(z.item.kind === 'heal' ? '+' : '↑', z.x, z.y);
+                    } else {
+                        ctx.fillStyle = 'rgba(150,200,255,0.25)';
+                        ctx.beginPath(); ctx.arc(z.x, z.y, 8, 0, Math.PI * 2); ctx.fill();
+                    }
+                    ctx.restore();
                 }
             }
         }
 
         function draw() {
+            // 肉鸽大地图：以玩家为中心的摄像机（世界坐标平移，边界钳制）
+            const _camActive = (currentMode === 'rogue' && rogueState && rogueState.hero && CAM_SCALE > 0);
+            if (_camActive) {
+                const h = rogueState.hero;
+                const maxCamX = Math.max(0, WIDTH - VIEW_W);
+                const maxCamY = Math.max(0, HEIGHT - VIEW_H);
+                const camX = Math.max(0, Math.min(maxCamX, h.x - VIEW_W / 2));
+                const camY = Math.max(0, Math.min(maxCamY, h.y - VIEW_H / 2));
+                ctx.save();
+                ctx.scale(CAM_SCALE, CAM_SCALE);
+                ctx.translate(-camX, -camY);
+            }
             // 深色竞技战场：渐变底 + 网格 + 中心圆环 + 暗角
             const arenaBg = ctx.createLinearGradient(0, 0, 0, HEIGHT);
             arenaBg.addColorStop(0, '#101c33');
@@ -120,7 +189,7 @@
             ctx.strokeRect(1, 1, WIDTH - 2, HEIGHT - 2);
             ctx.restore();
             
-            if (immersiveMode) {
+            if (immersiveMode && !_camActive) {
                 const aliveChars = characters.filter(c => c.hp > 0);
                 if (aliveChars.length > 0) {
                     const avgX = aliveChars.reduce((sum, c) => sum + c.x, 0) / aliveChars.length;
@@ -733,6 +802,9 @@
                 }
             }
 
+            // 肉鸽：经验球 / 武器特效 / 首领血条
+            if (currentMode === 'rogue' && typeof rogueDraw === 'function') rogueDraw(ctx);
+
             // 深海遗迹洋流加速：给处于洋流区的角色加青色速度环、拖尾箭头与「加速 ×1.35」标记
             if (mapZones && mapZones.length) {
                 for (const char of characters) {
@@ -875,14 +947,17 @@
                 ctx.restore();
             }
             
-            if (immersiveMode) {
+            if (immersiveMode && !_camActive) {
                 ctx.restore();
             }
+            if (_camActive) ctx.restore();
         }
         
         function update() {
+            // 双人同屏：先跑接管/收尾（结算后也要执行，用于退出全屏、恢复按钮）
+            if (typeof updateLocal2P === 'function') updateLocal2P();
             if (gameOver) return;
-            
+
             // 仅供绘制层使用的动画时钟：暂停/结算时不再推进，外观特效随之一同冻结
             visualClock += gameSpeed * deltaTime * 1000;
 
@@ -1138,6 +1213,7 @@
                     continue;
                 }
                 // 罚跑压制：被罚跑的角色攻击与技能的使用速度下降
+                if (typeof char.update !== 'function') continue;
                 if (char.punishTimer > 0) {
                     const savedGameSpeed = gameSpeed;
                     gameSpeed = savedGameSpeed * PUNISH_ACTION_SPEED_FACTOR;
@@ -1343,6 +1419,38 @@
                 } else if (proj.type === 'chalk') {
                     proj.x += proj.vx * gameSpeed * deltaTime * 60;
                     proj.y += proj.vy * gameSpeed * deltaTime * 60;
+
+                    // 精准投掷：轻微追踪最近敌人
+                    if (proj.homing && proj.owner) {
+                        const tgt = findNearestEnemy(proj.owner, characters);
+                        if (tgt) {
+                            const want = Math.atan2(tgt.y - proj.y, tgt.x - proj.x);
+                            const cur = Math.atan2(proj.vy, proj.vx);
+                            let diff = want - cur;
+                            while (diff > Math.PI) diff -= Math.PI * 2;
+                            while (diff < -Math.PI) diff += Math.PI * 2;
+                            const spd = Math.hypot(proj.vx, proj.vy);
+                            const na = cur + Math.max(-0.05, Math.min(0.05, diff));
+                            proj.vx = Math.cos(na) * spd;
+                            proj.vy = Math.sin(na) * spd;
+                        }
+                    }
+
+                    // 肉鸽回旋粉笔：返程靠近主人即回收
+                    if (proj.returning && proj.owner) {
+                        const backDist = Math.hypot(proj.x - proj.owner.x, proj.y - proj.owner.y);
+                        if (backDist < 26) {
+                            proj.active = false;
+                            // 回旋粉笔返回白蛋时，回复 3% 最大生命
+                            const owner = proj.owner;
+                            if (owner && owner.hp > 0 && owner.maxHp > 0 && owner.hp < owner.maxHp) {
+                                const heal = Math.max(1, Math.round(owner.maxHp * 0.03));
+                                owner.hp = Math.min(owner.maxHp, owner.hp + heal);
+                                if (typeof showDamageText === 'function') showDamageText(owner, -heal, owner);
+                            }
+                            continue;
+                        }
+                    }
                     
                     // 粉笔灰团：不参与命中判定，飞满投掷距离或碰到边界即落地展开领域
                     if (proj.isDustBomb) {
@@ -1367,7 +1475,8 @@
                             proj.owner.explodeChalk(proj.x, proj.y, proj.blastDamage, proj.blastRadius, proj.blastKnockback, floatingTexts);
                         }
                         if (isChalkComboOwner(proj.owner) && !proj.keepComboOnMiss) {
-                            proj.owner.comboCount = 0;
+                            if (typeof proj.owner.rogueComboBreak === 'function') proj.owner.rogueComboBreak();
+                            else proj.owner.comboCount = 0;
                         }
                         continue;
                     }
@@ -1380,7 +1489,10 @@
                         // 队友整体跳过（保持原有免疫）；自己只跳过本体，分身另行判断
                         if (!isOwner && proj.owner && char.team === proj.owner.team) continue;
                         
+                        if (!isOwner && proj.hitSet && proj.hitSet.indexOf(char) >= 0) continue;
                         if (!isOwner && checkCircleSquareCollision(proj.x, proj.y, proj.radius, char.x, char.y, char.radius)) {
+                            // 肉鸽穿透 / 回旋粉笔：已命中的目标不再重复结算
+                            if (proj.isRogueChalk && proj.hitSet && proj.hitSet.indexOf(char) >= 0) continue;
                             const result = char.takeDamage(proj.damage, proj.owner, floatingTexts);
                             showDamageText(char, result.damage, proj.owner);
 
@@ -1417,9 +1529,79 @@
                             
                             // 盒子含命中回血已取消：成长弹命中只叠织粉连击，不再为主人回血
                             if (isChalkComboOwner(proj.owner)) {
-                                proj.owner.comboCount = Math.min(proj.owner.maxCombo, proj.owner.comboCount + 1);
+                                if (typeof proj.owner.rogueComboHit === 'function') proj.owner.rogueComboHit();
+                                else proj.owner.comboCount = Math.min(proj.owner.maxCombo, proj.owner.comboCount + 1);
                             }
-                            
+
+                            // 肉鸽专属粉笔：穿透 / 分裂 / 回旋 / 印记 / 燃烧 / 冻结 / 暴击爆破
+                            if (proj.isRogueChalk && typeof rogueOnChalkHit === 'function') {
+                                if (rogueOnChalkHit(proj, char, result)) {
+                                    hit = true;
+                                    continue;
+                                }
+                            }
+
+                            // 马八粉笔扩展：减速 / 击退 / 小爆炸 / 分裂 / 弹射 / 穿透
+                            if (proj.slowOnHit > 0) {
+                                char.slowTimer = Math.max(char.slowTimer || 0, proj.slowOnHit);
+                            }
+                            if (proj.knockback > 0) {
+                                const ka = Math.atan2(char.y - proj.y, char.x - proj.x);
+                                char.vx += Math.cos(ka) * proj.knockback;
+                                char.vy += Math.sin(ka) * proj.knockback;
+                            }
+                            if (proj.boomRadius > 0) {
+                                for (const other of characters) {
+                                    if (!other || other === char || other === proj.owner || other.hp <= 0) continue;
+                                    if (proj.owner && other.team === proj.owner.team) continue;
+                                    if (Math.hypot(other.x - char.x, other.y - char.y) > proj.boomRadius + other.radius) continue;
+                                    const r2 = other.takeDamage(Math.max(1, Math.round(proj.damage * 0.4)), proj.owner, floatingTexts);
+                                    showDamageText(other, r2.damage, proj.owner);
+                                }
+                            }
+                            if (proj.stormZone && proj.owner && typeof proj.owner.spawnStormZone === 'function') {
+                                proj.owner.spawnStormZone(proj.x, proj.y);
+                            }
+                            if (proj.pierce > 0) {
+                                proj.pierce--;
+                                if (!proj.hitSet) proj.hitSet = [];
+                                proj.hitSet.push(char);
+                                continue;
+                            }
+                            if (proj.splitOnHit > 0 && !proj._splitDone) {
+                                proj._splitDone = true;
+                                for (let k = 0; k < proj.splitOnHit; k++) {
+                                    const sa = Math.atan2(proj.vy, proj.vx) + (k - (proj.splitOnHit - 1) / 2) * 0.5;
+                                    projectiles.push({
+                                        type: 'chalk', x: proj.x, y: proj.y,
+                                        vx: Math.cos(sa) * 5, vy: Math.sin(sa) * 5,
+                                        damage: Math.max(1, Math.round(proj.damage * 0.5)),
+                                        owner: proj.owner, radius: Math.max(2, proj.radius * 0.6),
+                                        color: proj.color, active: true
+                                    });
+                                }
+                            }
+                            if (proj.bounceChance > 0 && rng() < proj.bounceChance) {
+                                let best = null;
+                                let bestD = 1e9;
+                                for (const other of characters) {
+                                    if (!other || other === char || other.hp <= 0) continue;
+                                    if (proj.owner && other.team === proj.owner.team) continue;
+                                    if (proj.hitSet && proj.hitSet.indexOf(other) >= 0) continue;
+                                    const d = Math.hypot(other.x - proj.x, other.y - proj.y);
+                                    if (d < bestD) { bestD = d; best = other; }
+                                }
+                                if (best) {
+                                    const ba = Math.atan2(best.y - proj.y, best.x - proj.x);
+                                    const spd = Math.hypot(proj.vx, proj.vy);
+                                    proj.vx = Math.cos(ba) * spd;
+                                    proj.vy = Math.sin(ba) * spd;
+                                    if (!proj.hitSet) proj.hitSet = [];
+                                    proj.hitSet.push(char);
+                                    continue;
+                                }
+                            }
+
                             proj.active = false;
                             hit = true;
                             break;
@@ -1480,20 +1662,26 @@
                         const perpDist = Math.abs(dx * sin - dy * cos);
                         const alongDist = dx * cos + dy * sin;
                         
-                        if (perpDist < char.radius + 3 && alongDist >= -char.radius && alongDist <= proj.length + char.radius) {
+                        if (perpDist < char.radius + (proj.thickness || 3) && alongDist >= -char.radius && alongDist <= proj.length + char.radius) {
                             if (!char.clawHits || !char.clawHits.includes(proj)) {
                                 const result = char.takeDamage(proj.damage, proj.owner, floatingTexts);
                                 showDamageText(char, result.damage, proj.owner);
                                 
                                 const knockbackAngle = Math.atan2(dy, dx);
-                                char.vx += Math.cos(knockbackAngle) * 1.5;
-                                char.vy += Math.sin(knockbackAngle) * 1.5;
+                                const kb = 1.5 + (proj.extraKnockback || 0);
+                                char.vx += Math.cos(knockbackAngle) * kb;
+                                char.vy += Math.sin(knockbackAngle) * kb;
                                 normalizeVelocity(char);
 
                                 // 猫猫拳：爪痕命中附带减速（与项目现有 slowTimer 口径一致，50% 移速）
                                 if (proj.slowOnHit && proj.slowOnHit > 0) {
                                     char.slowTimer = Math.max(char.slowTimer || 0, proj.slowOnHit);
                                     char._ctrlSource = proj.owner;
+                                }
+
+                                // 肉鸽猫奶：连爪 / 印记 / 撕裂 / 冻结 / 回爪
+                                if (proj.isRogueClaw && typeof rogueOnClawHit === 'function') {
+                                    rogueOnClawHit(proj, char, result);
                                 }
 
                                 // 猫拳·猫奶：爪痕命中叠一层爪印，让后续爪痕越打越痛
@@ -1985,6 +2173,67 @@
                             const result = char.takeDamage(proj.damage, proj.owner, floatingTexts);
                             showDamageText(char, result.damage, proj.owner);
                             proj.life = 0;
+                            // 马八粉笔扩展：减速 / 击退 / 小爆炸 / 分裂 / 弹射 / 穿透
+                            if (proj.slowOnHit > 0) {
+                                char.slowTimer = Math.max(char.slowTimer || 0, proj.slowOnHit);
+                            }
+                            if (proj.knockback > 0) {
+                                const ka = Math.atan2(char.y - proj.y, char.x - proj.x);
+                                char.vx += Math.cos(ka) * proj.knockback;
+                                char.vy += Math.sin(ka) * proj.knockback;
+                            }
+                            if (proj.boomRadius > 0) {
+                                for (const other of characters) {
+                                    if (!other || other === char || other === proj.owner || other.hp <= 0) continue;
+                                    if (proj.owner && other.team === proj.owner.team) continue;
+                                    if (Math.hypot(other.x - char.x, other.y - char.y) > proj.boomRadius + other.radius) continue;
+                                    const r2 = other.takeDamage(Math.max(1, Math.round(proj.damage * 0.4)), proj.owner, floatingTexts);
+                                    showDamageText(other, r2.damage, proj.owner);
+                                }
+                            }
+                            if (proj.stormZone && proj.owner && typeof proj.owner.spawnStormZone === 'function') {
+                                proj.owner.spawnStormZone(proj.x, proj.y);
+                            }
+                            if (proj.pierce > 0) {
+                                proj.pierce--;
+                                if (!proj.hitSet) proj.hitSet = [];
+                                proj.hitSet.push(char);
+                                continue;
+                            }
+                            if (proj.splitOnHit > 0 && !proj._splitDone) {
+                                proj._splitDone = true;
+                                for (let k = 0; k < proj.splitOnHit; k++) {
+                                    const sa = Math.atan2(proj.vy, proj.vx) + (k - (proj.splitOnHit - 1) / 2) * 0.5;
+                                    projectiles.push({
+                                        type: 'chalk', x: proj.x, y: proj.y,
+                                        vx: Math.cos(sa) * 5, vy: Math.sin(sa) * 5,
+                                        damage: Math.max(1, Math.round(proj.damage * 0.5)),
+                                        owner: proj.owner, radius: Math.max(2, proj.radius * 0.6),
+                                        color: proj.color, active: true
+                                    });
+                                }
+                            }
+                            if (proj.bounceChance > 0 && rng() < proj.bounceChance) {
+                                let best = null;
+                                let bestD = 1e9;
+                                for (const other of characters) {
+                                    if (!other || other === char || other.hp <= 0) continue;
+                                    if (proj.owner && other.team === proj.owner.team) continue;
+                                    if (proj.hitSet && proj.hitSet.indexOf(other) >= 0) continue;
+                                    const d = Math.hypot(other.x - proj.x, other.y - proj.y);
+                                    if (d < bestD) { bestD = d; best = other; }
+                                }
+                                if (best) {
+                                    const ba = Math.atan2(best.y - proj.y, best.x - proj.x);
+                                    const spd = Math.hypot(proj.vx, proj.vy);
+                                    proj.vx = Math.cos(ba) * spd;
+                                    proj.vy = Math.sin(ba) * spd;
+                                    if (!proj.hitSet) proj.hitSet = [];
+                                    proj.hitSet.push(char);
+                                    continue;
+                                }
+                            }
+
                             proj.active = false;
                             hit = true;
                             break;

@@ -2,9 +2,34 @@
 
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
+
+        // 高清适配：物理像素按 devicePixelRatio 放大，逻辑坐标仍用 WIDTH/HEIGHT
+        let canvasDpr = 1;
+        function applyCanvasBacking(w, h) {
+            const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+            canvasDpr = dpr;
+            canvas.width = Math.max(1, Math.round(w * dpr));
+            canvas.height = Math.max(1, Math.round(h * dpr));
+            // CSS 尺寸按逻辑分辨率设置，避免「位图是 2 倍、显示却按 1 倍」导致画面偏左/留白
+            const fullscreenMode = (typeof currentMode !== 'undefined' && currentMode === 'rogue')
+                || (document.body && document.body.classList.contains('l2p-play'));
+            if (fullscreenMode) {
+                canvas.style.width = '100%';
+                canvas.style.height = '100%';
+            } else {
+                canvas.style.width = w + 'px';
+                canvas.style.height = 'auto';
+            }
+            if (ctx && typeof ctx.setTransform === 'function') {
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+        }
         
         let WIDTH = 400;
         let HEIGHT = 400;
+        let VIEW_W = 400;   // 视口世界单位；大地图时 < WIDTH
+        let VIEW_H = 400;
+        let CAM_SCALE = 1;  // 世界单位→画布像素的缩放（肉鸽摄像机用）
         const PADDING = 60;
         // 深色战场下角色名字/血量等画布文字的统一颜色（各角色 draw() 共用）
         const ARENA_TEXT = '#eaf1ff';
@@ -20,6 +45,23 @@
         // 深海遗迹：四角热泉（持续伤害）+ 中央洋流（移速加成），左右与上下都对称
         function initMapZones() {
             mapZones = [];
+            if (currentMode === 'rogue') return;   // 肉鸽使用自己的大地图，不挂区域
+            if (activeMapId === 'classroom') {
+                if (currentMode === 'online') return;   // 仅单机模式可用
+                const cw = WIDTH - PADDING * 2;
+                const ch = HEIGHT - PADDING * 2;
+                const dr = Math.min(cw, ch) * 0.12;
+                // 两块「点名/罚站区」关于场地中心作 180° 中心对称
+                const cx = PADDING + cw / 2;
+                const cy = PADDING + ch / 2;
+                const dx = cw * 0.20;
+                const dy = ch * 0.16;
+                mapZones.push({ type: 'detention', x: cx - dx, y: cy - dy, r: dr });
+                mapZones.push({ type: 'detention', x: cx + dx, y: cy + dy, r: dr });
+                // 场地中央「增益刷新点」
+                mapZones.push({ type: 'buffpoint', x: PADDING + cw * 0.5, y: PADDING + ch * 0.5, r: 22, timer: 8, item: null });
+                return;
+            }
             if (activeMapId !== 'abyss') return;
             const w = WIDTH - PADDING * 2;
             const h = HEIGHT - PADDING * 2;
@@ -54,6 +96,7 @@
         function updateMapZoneDamage() {
             if (!mapZones.length) return;
             const now = battleNow();
+            if (activeMapId === 'classroom') { updateClassroomZones(now); return; }
             for (const char of characters) {
                 if (!char || char.hp <= 0) continue;
                 let vent = null;
@@ -77,11 +120,103 @@
             }
         }
 
+        // 教室拾取提示：向上飘字
+        function pushClassroomPickupText(char, text, color) {
+            if (typeof floatingTexts === 'undefined' || !Array.isArray(floatingTexts)) return;
+            floatingTexts.push({
+                x: char.x,
+                y: char.y - 34,
+                text: text,
+                color: color,
+                alpha: 1,
+                vy: -0.6,
+                life: 1.1,
+                initialLife: 1.1,
+                currentDamage: 0,
+                targetDamage: 0,
+                isComplete: true
+            });
+        }
+
+        // 教室地图：点名/罚站区（减速+短定身）、中央增益刷新点
+        function updateClassroomZones(now) {
+            const dt = gameSpeed * deltaTime;
+            for (const z of mapZones) {
+                if (z.type !== 'buffpoint') continue;
+                if (z.item) {
+                    z.item.age += dt;
+                    if (z.item.age >= 15) { z.item = null; z.timer = 12; }
+                } else {
+                    z.timer = (z.timer || 0) - dt;
+                    if (z.timer <= 0) z.item = { kind: rng() < 0.5 ? 'heal' : 'haste', age: 0 };
+                }
+            }
+            for (const char of characters) {
+                if (!char || char.hp <= 0) continue;
+                let inDetention = false;
+                for (const z of mapZones) {
+                    if (z.type === 'detention' && Math.hypot(char.x - z.x, char.y - z.y) <= z.r) {
+                        inDetention = true;
+                        break;
+                    }
+                }
+                if (inDetention) {
+                    char._detentDwell = (char._detentDwell || 0) + dt;
+                    // 竞技场角色减速走 slowTimer（移速×0.5），持续刷新
+                    char.slowTimer = Math.max(char.slowTimer || 0, 0.2);
+                    if (char._detentDwell >= 1.2 && (now - (char._detentRootAt || 0) >= 3000)) {
+                        char._detentRootAt = now;
+                        char._detentDwell = 0;
+                        // 「罚站」：重度减速 0.8 游戏秒（近乎定身，但不影响攻击）
+                        char.slowPctValue = Math.max(char.slowPctValue || 0, 0.9);
+                        char.slowPctUntil = Math.max(char.slowPctUntil || 0, now + 800);
+                    }
+                } else {
+                    char._detentDwell = 0;
+                }
+                for (const z of mapZones) {
+                    if (z.type !== 'buffpoint' || !z.item) continue;
+                    if (Math.hypot(char.x - z.x, char.y - z.y) > z.r + 14) continue;
+                    if (z.item.kind === 'heal') {
+                        const heal = Math.round(char.maxHp * 0.15);
+                        char.hp = Math.min(char.maxHp, char.hp + heal);
+                        if (typeof showDamageText === 'function') showDamageText(char, -heal, char);
+                        pushClassroomPickupText(char, '拾取 · 回血 +' + heal, '#5ee07a');
+                    } else {
+                        if (typeof applyTempAttackSpeed === 'function') applyTempAttackSpeed(char, 1.4, 3000);
+                        pushClassroomPickupText(char, '拾取 · 攻速 ×1.4（3s）', '#ffd23f');
+                    }
+                    z.item = null;
+                    z.timer = 12;
+                    break;
+                }
+            }
+        }
+
         function applyMapSize(size) {
             WIDTH = size;
             HEIGHT = size;
-            canvas.width = size;
-            canvas.height = size;
+            VIEW_W = size;
+            VIEW_H = size;
+            applyCanvasBacking(size, size);
+        }
+
+        // 可分别设置宽高（视口=世界）
+        function applyMapSizeWH(w, h) {
+            WIDTH = w;
+            HEIGHT = h;
+            VIEW_W = w;
+            VIEW_H = h;
+            applyCanvasBacking(w, h);
+        }
+
+        // 肉鸽大地图：世界 1600×1200，视口 960×720（摄像机跟随玩家）
+        function applyRogueMap() {
+            WIDTH = 1600;
+            HEIGHT = 1200;
+            VIEW_W = 960;
+            VIEW_H = 720;
+            applyCanvasBacking(VIEW_W, VIEW_H);
         }
         
         let characters = [];
@@ -144,6 +279,7 @@
             asym: '自定义',
             tournament: '淘汰赛',
             online: '联机对战',
+            local2p: '双人同屏',
             rogue: '肉鸽生存'
         };
         let matchTeams = {};
@@ -212,6 +348,8 @@
         // 顺子挑战固定敌方阵容
         const STRAIGHT_TEAM_TYPES = ['ERSHI', 'TANGSHUI', 'HEIDAN', 'BAIDAN', 'LIUCHUANCHUAN'];
         let asymBalanceEnabled = true;
+        // 自定义模式：车轮战（同时只上场 1 人），启用后非对称增益仅用于配平血量
+        let asymRelayEnabled = false;
         // 自定义模式是否允许同队重复选同一角色
         let asymAllowDup = true;
         // 自定义模式默认是沙盒（不自动结算），勾选后分出胜负时正常弹出结算
@@ -839,16 +977,19 @@
         }
 
         function setBattleMap(mapId) {
-            activeMapId = mapId === 'abyss' ? 'abyss' : 'classic';
-            const classicChip = document.getElementById('mapChipClassic');
-            const abyssChip = document.getElementById('mapChipAbyss');
-            if (classicChip) classicChip.classList.toggle('active', activeMapId === 'classic');
-            if (abyssChip) abyssChip.classList.toggle('active', activeMapId === 'abyss');
+            activeMapId = mapId === 'abyss' ? 'abyss' : (mapId === 'classroom' ? 'classroom' : 'classic');
+            const chipIds = { classic: 'mapChipClassic', abyss: 'mapChipAbyss', classroom: 'mapChipClassroom' };
+            Object.keys(chipIds).forEach(function (id) {
+                const c = document.getElementById(chipIds[id]);
+                if (c) c.classList.toggle('active', activeMapId === id);
+            });
             const tip = document.getElementById('mapTip');
             if (tip) {
                 tip.textContent = activeMapId === 'abyss'
                     ? '深海遗迹：四角热泉持续扣血，中央洋流加速；对局中切换将在下一局生效。'
-                    : '当前使用深渊默认地图，无区域机制。';
+                    : (activeMapId === 'classroom'
+                        ? '教室：讲台前「点名/罚站区」会减速并短定身，中央定时刷新增益道具；仅单机模式可用。'
+                        : '当前使用深渊默认地图，无区域机制。');
             }
             // 未开战时立即预览；对局进行中只记录选择，下一局重置时再生效
             if (!(characters.length > 0 && !gameOver) && typeof initMapZones === 'function') {
@@ -1041,24 +1182,33 @@
             roleGrid.innerHTML = visibleRoles.map(role => {
                 const isActiveRole = activeRole === role.key;
                 const isAssigned = assignedRoles.has(role.key);
-                const cls = `role-card${isActiveRole ? ' active-role' : ''}${isAssigned && !isActiveRole ? ' assigned' : ''}`;
+                const isLocked = currentMode === 'rogue'
+                    && typeof rogueIsRoleUnlocked === 'function' && !rogueIsRoleUnlocked(role.key);
+                const cls = `role-card${isActiveRole ? ' active-role' : ''}${isAssigned && !isActiveRole ? ' assigned' : ''}${isLocked ? ' locked' : ''}`;
                 let cardStyle;
                 if (isActiveRole) {
                     cardStyle = `background:${teamColor};border-color:${teamColor};color:#fff;`;
                 } else if (isAssigned) {
                     cardStyle = `background:${hexToRgba(teamColor, 0.12)};border-color:${hexToRgba(teamColor, 0.55)};`;
+                } else if (isLocked) {
+                    cardStyle = 'border-color:rgba(120,150,210,0.28);';
                 } else {
                     cardStyle = `border-color:${hexToRgba(teamColor, 0.3)};`;
                 }
                 const cardCats = (role.categories || []).slice(0, 2);
                 const avatarText = role.name.replace(/[·\s]/g, '').slice(0, 1) || role.key.slice(0, 1);
-                return `<div class="${cls}" style="${cardStyle}" title="${role.name}" onclick="assignRole('${role.key}')"
+                const clickHandler = isLocked ? `rogueUnlockRole('${role.key}')` : `assignRole('${role.key}')`;
+                const lockTag = isLocked
+                    ? '<span class="role-card-lock">未解锁 · 100 学分</span>'
+                    : '';
+                return `<div class="${cls}" style="${cardStyle}" title="${role.name}" onclick="${clickHandler}"
                     onmouseenter="previewRole('${role.key}')" onmouseleave="clearRolePreview()"
                     onfocus="previewRole('${role.key}')" onblur="clearRolePreview()">
                     <span class="role-card-avatar">${avatarText}</span>
                     <span class="role-card-body">
                         <span class="role-card-name">${role.name}</span>
                         <span class="role-card-tags">${cardCats.map(cat => `<i>${cat}</i>`).join('')}</span>
+                        ${lockTag}
                     </span>
                 </div>`;
             }).join('');
@@ -1106,6 +1256,12 @@
         }
         
         function assignRole(roleKey) {
+            // 肉鸽模式：未解锁角色不能直接出战，点击转为解锁
+            if (currentMode === 'rogue' && typeof rogueIsRoleUnlocked === 'function'
+                && !rogueIsRoleUnlocked(roleKey)) {
+                if (typeof rogueUnlockRole === 'function') rogueUnlockRole(roleKey);
+                return;
+            }
             const team = activeSlot.team;
             const slotCount = getTeamSlotCount(team);
             const slotIndex = activeSlot.index;
@@ -1215,9 +1371,15 @@
             currentMode = mode;
             resetMatchState();
             const isRogue = mode === 'rogue';
-            // 进入肉鸽时，若槽位里残留禁用角色则直接清空
-            if (isRogue && selectionState.red && ROGUE_BANNED_ROLE_KEYS.has(selectionState.red[0])) {
-                selectionState.red[0] = null;
+            // 进入肉鸽时，若槽位里是禁用或未解锁角色则换成初始角色
+            if (isRogue) {
+                const redKey = selectionState.red && selectionState.red[0];
+                const illegal = !redKey || ROGUE_BANNED_ROLE_KEYS.has(redKey)
+                    || (typeof rogueIsRoleUnlocked === 'function' && !rogueIsRoleUnlocked(redKey));
+                if (illegal) {
+                    selectionState.red[0] = (typeof rogueIsRoleUnlocked === 'function' && rogueIsRoleUnlocked('BAIDAN'))
+                        ? 'BAIDAN' : null;
+                }
             }
             
             const modeLabel = document.getElementById('modeTriggerName');
@@ -1233,6 +1395,8 @@
             document.getElementById('straightControls').classList.toggle('show', mode === 'straight');
             document.getElementById('tournamentControls').classList.toggle('show', mode === 'tournament');
             document.getElementById('onlineControls').classList.toggle('show', mode === 'online');
+            const l2pControls = document.getElementById('l2pControls');
+            if (l2pControls) l2pControls.classList.toggle('show', mode === 'local2p');
             const relayControls = document.getElementById('relayControls');
             if (relayControls) relayControls.classList.toggle('show', mode === '2v2' || mode === 'ffa');
             const roomInline = document.getElementById('roomInline');
@@ -1257,9 +1421,10 @@
             if (rogueStatsEl) rogueStatsEl.style.display = isRogue ? 'flex' : 'none';
             // 肉鸽模式只显示玩家自身血量，标签改为「你」
             const redHpLabel = document.querySelector('#redHpItem span');
-            if (redHpLabel) redHpLabel.textContent = isRogue ? '你' : '红方';
+            if (redHpLabel) redHpLabel.textContent = isRogue ? '你' : (mode === 'local2p' ? '玩家1' : '红方');
             document.getElementById('blueTeamLabel').textContent =
-                isRogue ? '敌人:' : (mode === 'nigeTeam' ? '军团:' : (mode === 'straight' ? '顺子:' : '蓝方:'));
+                isRogue ? '敌人:' : (mode === 'nigeTeam' ? '军团:'
+                    : (mode === 'straight' ? '顺子:' : (mode === 'local2p' ? '玩家2:' : '蓝方:')));
             
             // 调试面板不再随自定义模式自动弹出，统一由右上角按钮控制
             setTestPanelOpen(false);
@@ -1278,6 +1443,17 @@
             if (roomBtn) roomBtn.style.display = 'none';
             roleCardPinned = false;
             renderRoster();
+
+            // 双人同屏：槽位为空时给双方各填一个默认角色，避免“开始”无反应
+            if (mode === 'local2p') {
+                ['red', 'blue'].forEach(function (team, idx) {
+                    if (!selectionState[team]) selectionState[team] = [];
+                    if (!selectionState[team][0]) {
+                        selectionState[team][0] = AVAILABLE_POOL[idx % AVAILABLE_POOL.length];
+                    }
+                });
+                renderRoster();
+            }
 
             if (mode === 'online') {
                 if (!onlineReplayActive && typeof openRoomLobby === 'function') openRoomLobby();
@@ -1333,6 +1509,11 @@
         document.getElementById('asymAllowDup').addEventListener('change', function(e) {
             asymAllowDup = e.target.checked;
             renderRoster();
+        });
+
+        const asymRelayEl = document.getElementById('asymRelay');
+        if (asymRelayEl) asymRelayEl.addEventListener('change', function(e) {
+            asymRelayEnabled = e.target.checked;
         });
         
         const devModeBtn = document.getElementById('devModeBtn');

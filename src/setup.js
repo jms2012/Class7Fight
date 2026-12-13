@@ -7,9 +7,33 @@
                 || currentMode === 'ffa' || currentMode === 'brawl' || currentMode === 'online'
                 || currentMode === 'rogue') return { hp, atk };
 
+            // 自定义车轮战：开局每队只上场 1 人，若用「已上场」统计会变成 1v1 而失效，
+            // 因此按整队名单（含替补）人数判定强弱，仅配平血量（少人方总血量线性放大到与多人方相同），攻击不放大。
+            if (currentMode === 'asym' && asymRelayEnabled && teams) {
+                const lens = {};
+                Object.keys(teams).forEach(function (t) {
+                    if (teams[t] && teams[t].length > 0) lens[t] = teams[t].length;
+                });
+                const ents = Object.keys(lens);
+                if (ents.length >= 2) {
+                    let weak = ents[0];
+                    let strong = ents[0];
+                    for (const t of ents) {
+                        if (lens[t] < lens[weak]) weak = t;
+                        if (lens[t] > lens[strong]) strong = t;
+                    }
+                    if (weak !== strong) {
+                        hp[weak] = Math.max(1, lens[strong] / lens[weak]);
+                        atk[weak] = 1;
+                        return { hp, atk };
+                    }
+                }
+            }
+
             // 必须在全部单位生成后调用：从实际阵容读取基准血量 / 攻击倍率，
             // 因此 1v2、1v3 以及任意人数差、任意角色组合都按同一比例公式配平。
-            const bonus = computeAsymBonus(collectTeamPowerStats());
+            const stats = collectTeamPowerStats();
+            const bonus = computeAsymBonus(stats);
             if (!bonus.side) return { hp, atk };
             hp[bonus.side] = bonus.hp;
             atk[bonus.side] = bonus.atk;
@@ -56,7 +80,7 @@
             let totalSlots = Object.keys(teams)
                 .reduce((sum, team) => sum + (teams[team] ? teams[team].length : 0), 0);
             if (currentMode === 'rogue') {
-                // 肉鸽：无限刷怪，使用专用大地图（900×900）
+                // 肉鸽：无限刷怪，使用专用地图（700×700）
                 totalSlots = 16;
             } else if (currentMode === 'online' && onlineRoomMode === 'relay3') {
                 totalSlots = onlineFormation === 'simul' ? 6 : 2;
@@ -66,8 +90,13 @@
             } else if (multiRelayEnabled && (currentMode === '2v2' || currentMode === 'ffa')) {
                 // 非自定义多人车轮战同时只上场 1 人，地图按队伍数量计算
                 totalSlots = currentMode === '2v2' ? 2 : getVisibleTeams().length;
+            } else if (currentMode === 'asym' && asymRelayEnabled) {
+                // 自定义车轮战：同时只上场 1 人，按 1v1 尺寸
+                totalSlots = 2;
             }
-            applyMapSize(currentMode === 'rogue' ? 900 : computeMapSize(totalSlots));
+            if (currentMode === 'rogue') applyRogueMap();
+            else if (currentMode === 'local2p') applyMapSize(640);   // 双人同屏：固定大场
+            else applyMapSize(computeMapSize(totalSlots));
             
             const mapWidth = WIDTH - PADDING * 2;
             const mapHeight = HEIGHT - PADDING * 2;
@@ -178,8 +207,20 @@
                 }
             } else if (currentMode === 'asym') {
                 // 自定义：任意人数 + 开局后可用调试面板增删单位、改数值、暂停单步
-                spawnTeam(teams.red, 'red', leftX, midY, gapForTeamCount(teams.red.length), matchHandicap.red, matchAttackHandicap.red);
-                spawnTeam(teams.blue, 'blue', rightX, midY, gapForTeamCount(teams.blue.length), matchHandicap.blue, matchAttackHandicap.blue);
+                if (asymRelayEnabled) {
+                    // 车轮战：每队先只上场第 1 人，其余按顺序替补
+                    startRelayTeams({
+                        red: { x: leftX, y: midY },
+                        blue: { x: rightX, y: midY }
+                    });
+                } else {
+                    spawnTeam(teams.red, 'red', leftX, midY, gapForTeamCount(teams.red.length), matchHandicap.red, matchAttackHandicap.red);
+                    spawnTeam(teams.blue, 'blue', rightX, midY, gapForTeamCount(teams.blue.length), matchHandicap.blue, matchAttackHandicap.blue);
+                }
+            } else if (currentMode === 'local2p') {
+                // 双人同屏：双方各 1 人，手动操控（移动 / 普攻 / 技能 / 大招）
+                spawnTeam(teams.red.slice(0, 1), 'red', leftX, midY, 0, matchHandicap.red, matchAttackHandicap.red);
+                spawnTeam(teams.blue.slice(0, 1), 'blue', rightX, midY, 0, matchHandicap.blue, matchAttackHandicap.blue);
             } else if (currentMode === 'nigeTeam') {
                 spawnTeam(teams.red, 'red', leftX, midY, gapForTeamCount(teams.red.length), matchHandicap.red);
                 const initialCount = 2 + teams.red.length;
@@ -300,6 +341,15 @@
                     return;
                 }
                 teams = { red: redLine, blue: [] };
+            } else if (currentMode === 'local2p') {
+                // 双人同屏：容错选人——槽位为空时回退到可用角色池首位，避免无法开始
+                const pickRole = function (team) {
+                    const list = (selectionState[team] || []).filter(Boolean);
+                    if (list.length) return list[0];
+                    return (typeof AVAILABLE_POOL !== 'undefined' && AVAILABLE_POOL.length)
+                        ? AVAILABLE_POOL[0] : 'HRT';
+                };
+                teams = { red: [pickRole('red')], blue: [pickRole('blue')] };
             } else {
                 for (const team of getVisibleTeams()) {
                     const count = getTeamSlotCount(team);

@@ -387,3 +387,10 @@ body {
     .mode-grid { grid-template-columns: 1fr; }
     .role-grid { grid-template-columns: 1fr 1fr; max-height: 460px; }
 }
+
+/* 第二张“自己操控”卡片：与肉鸽卡片分隔 */
+.manual-entry + .manual-entry {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px dashed rgba(120, 160, 255, 0.26);
+}
